@@ -1,20 +1,44 @@
 package com.rybinsklab.x5radio.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.rybinsklab.x5radio.AppSettings
 
 // Фирменные цвета РыбинскLAB (rybinsklab.ru)
 val RyblabNeon = Color(0xFF00FF84)   // неоновый зелёный
 val RyblabBlue = Color(0xFF4A7CFF)   // сине-фиолетовый
+val RyblabViolet = Color(0xFF7B4AFF) // фиолет для градиентов
 val RyblabBg = Color(0xFF0F172A)     // тёмный фон
 val RyblabSurface = Color(0xFF16223C)
 val RyblabSurfaceHi = Color(0xFF1D2B4F)
 val RyblabAmber = Color(0xFFF59E0B)
+
+/** Градиент hero-блоков (карточка частоты, шапки экранов) — как в современных дашбордах. */
+val HeroGradient = Brush.linearGradient(listOf(RyblabBlue, RyblabViolet))
+
+// семантические тинты для чипов иконок (читаемы и на тёмном, и на светлом)
+val TintBlue = Color(0xFF4A7CFF)
+val TintGreen = Color(0xFF00C46A)
+val TintPink = Color(0xFFFF5D8F)
+val TintAmber = Color(0xFFF59E0B)
+val TintViolet = Color(0xFF9B6BFF)
+
+/** Единая система скруглений: карточки 20, плитки/кнопки 16, чипы 12. */
+private val RyblabShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
 
 /** Акцентный цвет режима приёмника: FM синий, AM неон, SSB янтарный. */
 fun modeColor(mode: String?): Color = when (mode) {
@@ -77,5 +101,5 @@ fun RyblabTheme(settings: AppSettings? = null, content: @Composable () -> Unit) 
         AppSettings.THEME_SYSTEM -> if (isSystemInDarkTheme()) DarkScheme else LightScheme
         else -> DarkScheme
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme, shapes = RyblabShapes, content = content)
 }

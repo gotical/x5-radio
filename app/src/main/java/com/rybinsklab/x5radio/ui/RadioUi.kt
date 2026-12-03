@@ -124,10 +124,10 @@ fun RadioApp(vm: RadioViewModel) {
                         "Радио" to Icons.Default.Radio,
                         "Эфир" to Icons.Default.Public,
                         "Слоты" to Icons.Default.SdStorage,
-                        "Пресеты" to Icons.Default.Bookmarks,
+                        "Пресет" to Icons.Default.Bookmarks,
                         "Журнал" to Icons.Default.Timeline,
                         "Онлайн" to Icons.Default.Public,
-                        "Прошивка" to Icons.Default.SystemUpdateAlt,
+                        "Прош" to Icons.Default.SystemUpdateAlt,
                         "ИИ" to Icons.Default.AutoAwesome,
                     )
                     tabs.forEachIndexed { i, item ->
@@ -262,7 +262,7 @@ fun ScannerScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 @Composable
 fun DeviceRow(d: FoundDevice, onClick: () -> Unit) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
@@ -309,61 +309,29 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // панель статуса
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                listOf(dm.band, dm.mode).filter { it.isNotBlank() }.joinToString(" · ")
-                    .ifBlank { "ожидание статуса…" },
-                style = MaterialTheme.typography.titleSmall,
-                // акцент в цвет режима — виден периферией зрения
-                color = if (dm.mode.isBlank()) MaterialTheme.colorScheme.primary
-                else animateColorAsState(modeColor(dm.mode), animationSpec = tween(300), label = "modeBadge").value,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.width(8.dp))
-            if (dm.mode == "LSB" || dm.mode == "USB") {
-                Text(
-                    "BFO ${dm.bfo}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.width(8.dp))
-            }
-            Spacer(Modifier.weight(1f))
-            if (dm.known) {
-                BatteryChip(dm.voltage, vm.batteryPercent(dm.voltage))
-                Spacer(Modifier.width(8.dp))
-                SignalChip(dm.rssi, dm.snr)
-            }
-        }
-
-        // частота + тюнинг
+        // hero: градиентный блок со статусом, частотой, лентой и тюнингом
         FrequencyCard(
             model = dm,
+            band = dm.band,
+            batteryPercent = vm.batteryPercent(dm.voltage),
             onUp = { vm.tuneUp() },
             onDown = { vm.tuneDown() },
             onFreqClick = { showFreqInput = true },
+            onHz = { hz -> vm.goToHz(hz) },
             onSwipe = { steps -> repeat(steps) { vm.tuneUp() } },
             onLongPress = { showQuick = true },
             onDoubleTap = { vm.stepUp() },
         )
 
-        // band-лента: лог-шкала эфира, тап/драг = настроиться
-        BandRibbon(
-            freqHz = dm.freqHz,
-            mode = dm.mode,
-            onHz = { hz -> vm.goToHz(hz) },
-        )
-
         // быстрые действия
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTile(Icons.Default.Undo, "Назад", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.Undo, "Назад", Modifier.weight(1f), tint = TintBlue) {
                 vm.undoFrequency()
             }
-            ActionTile(Icons.Default.Favorite, "Находка", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.Favorite, "Находка", Modifier.weight(1f), tint = TintPink) {
                 showFind = true
             }
-            ActionTile(Icons.Default.Bolt, "Авто-BFO", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.Bolt, "Авто-BFO", Modifier.weight(1f), tint = TintAmber) {
                 vm.autoBfo()
             }
         }
@@ -405,11 +373,11 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 
         // нижние действия
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTile(Icons.Outlined.Memory, "Память", Modifier.weight(1f)) {
+            ActionTile(Icons.Outlined.Memory, "Память", Modifier.weight(1f), tint = TintBlue) {
                 vm.refreshMemories(); showMemories = true
             }
-            ActionTile(Icons.Default.Save, "Записать", Modifier.weight(1f)) { showSaveSlot = true }
-            ActionTile(Icons.Default.Info, "О прогр.", Modifier.weight(1f)) { showAbout = true }
+            ActionTile(Icons.Default.Save, "В слот", Modifier.weight(1f), tint = TintGreen) { showSaveSlot = true }
+            ActionTile(Icons.Default.Info, "Инфо", Modifier.weight(1f), tint = TintViolet) { showAbout = true }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -448,7 +416,7 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 // ---------------------------------------------------------------- виджеты
 
 @Composable
-fun BatteryChip(voltage: Double, percent: Int = -1) {
+fun BatteryChip(voltage: Double, percent: Int = -1, onHero: Boolean = false) {
     val pct: Float = if (percent >= 0) percent / 100f
     else ((voltage - 3.0) / (4.2 - 3.0)).coerceIn(0.0, 1.0).toFloat()
     val color = when {
@@ -459,7 +427,10 @@ fun BatteryChip(voltage: Double, percent: Int = -1) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+            .background(
+                if (onHero) Color.White.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface,
+                RoundedCornerShape(12.dp)
+            )
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Icon(
@@ -469,41 +440,50 @@ fun BatteryChip(voltage: Double, percent: Int = -1) {
         Spacer(Modifier.width(4.dp))
         Text(
             if (percent >= 0) "$percent %" else "%.2f V".format(voltage),
-            style = MaterialTheme.typography.labelSmall
+            style = MaterialTheme.typography.labelSmall,
+            color = if (onHero) Color.White else MaterialTheme.colorScheme.onSurface
         )
     }
 }
 
 @Composable
-fun SignalChip(rssi: Int, snr: Int) {
+fun SignalChip(rssi: Int, snr: Int, onHero: Boolean = false) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+            .background(
+                if (onHero) Color.White.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface,
+                RoundedCornerShape(12.dp)
+            )
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(
             "S$rssi · SNR$snr",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (onHero) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 /**
- * Карточка частоты.
+ * Hero-карточка частоты: градиентный блок (как в современных дашбордах),
+ * внутри — статус приёмника, крупная частота, band-лента, S-метр и тюнинг.
  *
  * Жесты:
  *  - горизонтальный свайп — тюнинг на N шагов;
  *  - долгий тап — быстрое меню;
- *  - двойной тап — сменить шаг.
+ *  - двойной тап — сменить шаг;
+ *  - тап — ввод частоты.
  */
 @Composable
 fun FrequencyCard(
     model: PredictiveState.Model,
+    band: String,
+    batteryPercent: Int,
     onUp: () -> Unit,
     onDown: () -> Unit,
     onFreqClick: () -> Unit,
+    onHz: (Long) -> Unit = {},
     onSwipe: (Int) -> Unit = {},
     onLongPress: () -> Unit = {},
     onDoubleTap: () -> Unit = {},
@@ -518,101 +498,136 @@ fun FrequencyCard(
     val hctx = LocalContext.current
 
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
-        Column(
+        Box(
             Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .background(HeroGradient, RoundedCornerShape(24.dp))
+                .padding(16.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pointerInput(model.step) {
-                        // горизонтальный свайп — тюнинг на N шагов
-                        detectHorizontalDragGestures(
-                            onDragStart = { dragSteps = 0 },
-                            onDragEnd = {
-                                if (dragSteps != 0) {
-                                    onSwipe(dragSteps)
-                                    Haptics.tick(hctx)
-                                }
-                                dragSteps = 0
-                            },
-                            onDragCancel = { dragSteps = 0 },
-                            onHorizontalDrag = { _, amount ->
-                                // 40 dp на шаг
-                                val perStep = 40f * density
-                                dragSteps += (amount / perStep).toInt()
-                            }
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // статусная строка: диапазон·режим (pill) + батарея/сигнал (стекло)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        Modifier
+                            .background(Color.White.copy(alpha = 0.20f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            listOf(band, model.mode).filter { it.isNotBlank() }.joinToString(" · ")
+                                .ifBlank { "ожидание…" },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = { onFreqClick() },
-                            onLongPress = { onLongPress() },
-                            onDoubleTap = { onDoubleTap() },
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    freqText,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 52.sp,
-                    fontWeight = FontWeight.Bold,
-                    // цвет режима: FM синий, AM неон, SSB янтарный — плавный переход
-                    color = animateColorAsState(
-                        modeColor(model.mode),
-                        animationSpec = tween(300),
-                        label = "freqColor"
-                    ).value,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            Text(
-                listOfNotNull(
-                    model.step.takeIf { it.isNotBlank() },
-                    model.bw.takeIf { it.isNotBlank() },
-                    if (model.mode == "LSB" || model.mode == "USB")
-                        "BFO ${if (model.bfo >= 0) "+" else ""}${model.bfo} Hz" else null
-                ).joinToString("  ·  ").ifBlank { "—" },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SMeter(model.rssi)
+                    Spacer(Modifier.weight(1f))
+                    if (model.known) {
+                        BatteryChip(model.voltage, batteryPercent, onHero = true)
+                        Spacer(Modifier.width(6.dp))
+                        SignalChip(model.rssi, model.snr, onHero = true)
+                    }
+                }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TuningButton(Icons.Default.Remove, onDown, Modifier.weight(1f))
-                TuningButton(Icons.Default.Add, onUp, Modifier.weight(1f))
+                // частота: жесты свайпа/тапа
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pointerInput(model.step) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragSteps = 0 },
+                                onDragEnd = {
+                                    if (dragSteps != 0) {
+                                        onSwipe(dragSteps)
+                                        Haptics.tick(hctx)
+                                    }
+                                    dragSteps = 0
+                                },
+                                onDragCancel = { dragSteps = 0 },
+                                onHorizontalDrag = { _, amount ->
+                                    val perStep = 40f * density
+                                    dragSteps += (amount / perStep).toInt()
+                                }
+                            )
+                        }
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { onFreqClick() },
+                                onLongPress = { onLongPress() },
+                                onDoubleTap = { onDoubleTap() },
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        freqText,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Text(
+                    listOfNotNull(
+                        model.step.takeIf { it.isNotBlank() },
+                        model.bw.takeIf { it.isNotBlank() },
+                        if (model.mode == "LSB" || model.mode == "USB")
+                            "BFO ${if (model.bfo >= 0) "+" else ""}${model.bfo} Hz" else null
+                    ).joinToString("  ·  ").ifBlank { "—" },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.75f)
+                )
+                SMeter(model.rssi, onHero = true)
+
+                // band-лента прямо на градиенте
+                BandRibbon(
+                    freqHz = model.freqHz,
+                    mode = model.mode,
+                    onHz = onHz,
+                    onHero = true,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    TuningButton(Icons.Default.Remove, onDown, Modifier.weight(1f), onHero = true)
+                    TuningButton(Icons.Default.Add, onUp, Modifier.weight(1f), onHero = true)
+                }
             }
         }
     }
 }
 
 @Composable
-fun SMeter(rssi: Int) {
+fun SMeter(rssi: Int, onHero: Boolean = false) {
     val level = rssi.coerceIn(0, 127) / 127f
     Box(
         Modifier
             .fillMaxWidth()
             .height(8.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
+            .background(
+                if (onHero) Color.White.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant,
+                RoundedCornerShape(4.dp)
+            )
     ) {
         Box(
             Modifier
                 .fillMaxWidth(level)
                 .height(8.dp)
                 .background(
-                    Brush.horizontalGradient(listOf(RyblabBlue, RyblabNeon)),
+                    Brush.horizontalGradient(
+                        if (onHero) listOf(Color.White, Color.White.copy(alpha = 0.7f))
+                        else listOf(RyblabBlue, RyblabNeon)
+                    ),
                     RoundedCornerShape(4.dp)
                 )
         )
@@ -625,20 +640,31 @@ fun ActionTile(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
+    tint: Color? = null,
     onClick: () -> Unit
 ) {
+    val ctx = LocalContext.current
+    val accent = tint ?: RyblabNeon
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        onClick = { Haptics.tick(ctx); onClick() },
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        modifier = modifier.height(64.dp)
+        modifier = modifier.height(72.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = null, tint = RyblabNeon, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(4.dp))
+            // иконка в цветном чипе — как в современных дашбордах
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .background(accent.copy(alpha = 0.16f), RoundedCornerShape(11.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.height(5.dp))
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
@@ -654,7 +680,8 @@ fun ActionTile(
 fun TuningButton(
     icon: ImageVector,
     onPress: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onHero: Boolean = false
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -674,10 +701,12 @@ fun TuningButton(
     Button(
         onClick = { onPress(); Haptics.tick(ctx) },
         interactionSource = interaction,
-        modifier = modifier.height(56.dp),
+        modifier = modifier.height(52.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = RyblabNeon
+            containerColor = if (onHero) Color.White.copy(alpha = 0.20f)
+            else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (onHero) Color.White else RyblabNeon
         )
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp))
@@ -695,8 +724,8 @@ fun ControlButton(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier.height(50.dp),
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.height(52.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
@@ -742,7 +771,7 @@ fun VolumeCard(shownVolume: Int, realVolume: Int, onVolume: (Int) -> Unit) {
     val value = if (local >= 0f) local else (realVolume / 63f)
 
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -807,7 +836,7 @@ fun MemoriesDialog(
                 ) {
                     slots.forEach { s ->
                         Card(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier
                                 .fillMaxWidth()

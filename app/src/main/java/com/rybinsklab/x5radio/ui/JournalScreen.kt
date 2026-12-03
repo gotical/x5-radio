@@ -92,7 +92,7 @@ fun JournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (rows.isEmpty()) {
-                    Card(shape = RoundedCornerShape(14.dp)) {
+                    Card(shape = RoundedCornerShape(20.dp)) {
                         Text(
                             "Журнал пуст.\n\nЗдесь появляется каждая смена частоты или режима — " +
                                     "со временем, уровнем сигнала и напряжением батареи. " +
@@ -115,7 +115,7 @@ fun JournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 fun LogRowCard(r: LogRow, onClick: () -> Unit) {
     val fmt = remember { SimpleDateFormat("dd.MM HH:mm:ss", Locale.US) }
     Card(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
@@ -191,7 +191,7 @@ fun WaterfallSection(vm: RadioViewModel) {
         }
 
         if (points.isEmpty()) {
-            Card(shape = RoundedCornerShape(14.dp)) {
+            Card(shape = RoundedCornerShape(20.dp)) {
                 Text(
                     "Спектрограмма пуста.\n\nЗапустите скан в разделе «Эфир» — точки измерений " +
                             "накапливаются здесь по мере прохода по диапазону. " +

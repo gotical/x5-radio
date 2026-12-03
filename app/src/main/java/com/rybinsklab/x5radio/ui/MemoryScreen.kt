@@ -73,11 +73,11 @@ fun MemoryScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionTile(Icons.Default.Refresh, "Прочитать", Modifier.weight(1f)) { vm.refreshMemories() }
-            ActionTile(Icons.Default.FileDownload, "Бэкап", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.Refresh, "Считать", Modifier.weight(1f), tint = TintBlue) { vm.refreshMemories() }
+            ActionTile(Icons.Default.FileDownload, "Бэкап", Modifier.weight(1f), tint = TintGreen) {
                 exportLauncher.launch("ryblab-radio-slots.json")
             }
-            ActionTile(Icons.Default.FileUpload, "Загрузить", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.FileUpload, "Восстановить", Modifier.weight(1f), tint = TintAmber) {
                 importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
             }
         }
@@ -94,7 +94,7 @@ fun MemoryScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         }
 
         if (slots.isEmpty()) {
-            Card(shape = RoundedCornerShape(14.dp)) {
+            Card(shape = RoundedCornerShape(20.dp)) {
                 Text(
                     "Слоты приёмника пусты.\n\nНажмите «Прочитать» — забрать список из приёмника.\n" +
                             "«Записать» — сохранить текущую настройку в слот.\n" +

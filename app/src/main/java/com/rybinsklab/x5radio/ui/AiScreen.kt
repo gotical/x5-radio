@@ -54,7 +54,7 @@ fun AiScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.AutoAwesome, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
@@ -106,7 +106,7 @@ fun AiScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         }
 
         if (showSettings) {
-            Card(shape = RoundedCornerShape(14.dp)) {
+            Card(shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Настройки API (OpenAI-совместимый)", style = MaterialTheme.typography.titleSmall)
                     OutlinedTextField(
@@ -143,7 +143,7 @@ fun AiScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         }
 
         answer?.let {
-            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodyMedium,

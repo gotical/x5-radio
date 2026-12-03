@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ryblab_bg">#0F172A</color>
+    <color name="ryblab_bg">#1A2042</color>
     <color name="ryblab_accent">#00FF84</color>
-    <color name="ryblab_launcher_bg">#0F172A</color>
+    <color name="ryblab_launcher_bg">#1A2042</color>
 </resources>

@@ -12,8 +12,8 @@ android {
         applicationId = "com.rybinsklab.x5radio"
         minSdk = 29
         targetSdk = 34
-        versionName = "1.8.1"
-        versionCode = 18
+        versionName = "1.9.0"
+        versionCode = 19
     }
 
     signingConfigs {

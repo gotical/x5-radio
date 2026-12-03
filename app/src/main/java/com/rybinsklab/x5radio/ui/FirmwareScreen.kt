@@ -159,7 +159,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .size(40.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Memory, null, tint = RyblabNeon, modifier = Modifier.size(22.dp))
@@ -327,7 +327,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Column(Modifier.weight(1f)) {
@@ -348,7 +348,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                     onClick = { vm.downloadFirmware(a.url, a.name) },
                                     enabled = dlBusy == null,
                                     modifier = Modifier.height(34.dp),
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(horizontal = 14.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
@@ -604,7 +604,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         Row(
                             Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(if (method == "usb") MaterialTheme.colorScheme.primary else Color.Transparent)
                                 .clickable { method = "usb" }
                                 .padding(vertical = 10.dp),
@@ -624,7 +624,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         Row(
                             Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(if (method == "wifi") MaterialTheme.colorScheme.primary else Color.Transparent)
                                 .clickable { method = "wifi" }
                                 .padding(vertical = 10.dp),

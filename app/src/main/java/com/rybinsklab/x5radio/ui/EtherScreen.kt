@@ -119,7 +119,7 @@ fun OnAirSection(vm: RadioViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         // прогноз-карточка
         item {
-            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Insights, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
@@ -177,7 +177,7 @@ fun OnAirSection(vm: RadioViewModel) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Поиск: страна/станция (напр. china, india, russia)") },
+                label = { Text("Страна / станция / язык") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -236,7 +236,7 @@ fun dayOfYear(): Int = java.util.Calendar.getInstance(java.util.TimeZone.getTime
 @Composable
 fun StationRow(e: Eibi.Entry, distKm: Int, onClick: () -> Unit, onAdd: () -> Unit, onAlarm: () -> Unit) {
     Card(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
@@ -386,7 +386,7 @@ fun ScannerSection(vm: RadioViewModel) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "Сканер по уровню сигнала",
@@ -468,7 +468,7 @@ fun ScannerSection(vm: RadioViewModel) {
                     Switch(checked = autoTune, onCheckedChange = { autoTune = it })
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "После скана включить лучший сигнал",
+                        "Встать на лучший сигнал",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -492,7 +492,7 @@ fun ScannerSection(vm: RadioViewModel) {
                 ) {
                     Icon(if (scanning) Icons.Default.Stop else Icons.Default.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (scanning) "Остановить" else "Начать сканирование")
+                    Text(if (scanning) "Стоп" else "Скан")
                 }
                 if (scanning) {
                     LinearProgressIndicator(
@@ -504,7 +504,7 @@ fun ScannerSection(vm: RadioViewModel) {
         }
 
         if (peaks.isNotEmpty()) {
-            Text("Найдено сигналов: ${peaks.size} (сортировка по уровню)",
+            Text("Найдено сигналов: ${peaks.size}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -513,7 +513,7 @@ fun ScannerSection(vm: RadioViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (p in peaks) {
                 Card(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth().clickable { vm.goToKhz(p.freqKhz) }
                 ) {
@@ -587,7 +587,7 @@ fun BandPickerDialog(
                     items(list) { b ->
                         val isSel = b.name.equals(selectedName, true) && b.minHz == selectedMinHz
                         Card(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSel) MaterialTheme.colorScheme.surfaceVariant
                                 else MaterialTheme.colorScheme.surface
@@ -652,7 +652,7 @@ fun SdrSection(vm: RadioViewModel) {
     val ctx = LocalContext.current
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     "Ближайшие SDR-приёмники мира",
@@ -676,7 +676,7 @@ fun SdrSection(vm: RadioViewModel) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(sdr) { s: SdrEntry ->
                 Card(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth().clickable {
                         runCatching {
@@ -725,7 +725,7 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
                 items(Catalog.groups) { g ->
                     Card(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         modifier = Modifier.fillMaxWidth().clickable { openGroup = g.id }
                     ) {
@@ -756,7 +756,7 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxSize()) {
                 items(group.items) { item ->
                     Card(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -827,7 +827,7 @@ fun SmartCard(vm: RadioViewModel) {
     LaunchedEffect(Unit) { vm.refreshSmart() }
     if (recs.isEmpty()) return
 
-    Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AutoAwesome, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))

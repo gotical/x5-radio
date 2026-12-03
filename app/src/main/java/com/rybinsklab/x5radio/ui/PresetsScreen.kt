@@ -88,18 +88,18 @@ fun PresetsScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionTile(Icons.Default.Add, "Добавить", Modifier.weight(1f)) { adding = true }
-            ActionTile(Icons.Default.QrCode2, "QR", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.Add, "Добавить", Modifier.weight(1f), tint = TintGreen) { adding = true }
+            ActionTile(Icons.Default.QrCode2, "QR", Modifier.weight(1f), tint = TintBlue) {
                 qrData = vm.exportPresetsText()
             }
-            ActionTile(Icons.Default.CloudSync, "Облако", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.CloudSync, "Облако", Modifier.weight(1f), tint = TintViolet) {
                 showCloud = true
                 vm.cloudRefreshList()
             }
-            ActionTile(Icons.Default.FileDownload, "Экспорт", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.FileDownload, "Экспорт", Modifier.weight(1f), tint = TintAmber) {
                 exportLauncher.launch("ryblab-radio-presets.json")
             }
-            ActionTile(Icons.Default.FileUpload, "Импорт", Modifier.weight(1f)) {
+            ActionTile(Icons.Default.FileUpload, "Импорт", Modifier.weight(1f), tint = TintPink) {
                 importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
             }
         }
@@ -127,7 +127,7 @@ fun PresetsScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         }
 
         if (presets.isEmpty()) {
-            Card(shape = RoundedCornerShape(14.dp)) {
+            Card(shape = RoundedCornerShape(20.dp)) {
                 Text(
                     "Пресетов пока нет.\n\nЭто ваши личные станции: здесь можно писать полные названия " +
                             "(в отличие от слотов приёмника, где лимит 9 символов латиницей), " +

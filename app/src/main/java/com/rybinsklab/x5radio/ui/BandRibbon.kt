@@ -50,11 +50,14 @@ fun BandRibbon(
     mode: String,
     onHz: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onHero: Boolean = false,
 ) {
     val textMeasurer = rememberTextMeasurer()
     val ctx = LocalContext.current
-    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val inkColor = MaterialTheme.colorScheme.onSurface
+    // на градиентном hero текст ленты светлый, дорожка полупрозрачно-белая
+    val labelColor = if (onHero) Color.White.copy(alpha = 0.75f)
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    val inkColor = if (onHero) Color.White else MaterialTheme.colorScheme.onSurface
 
     val accent = modeColor(mode)
     val markerX by animateFloatAsState(
@@ -118,23 +121,27 @@ fun BandRibbon(
 
         // дорожка-фон
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.05f),
+            color = Color.White.copy(alpha = if (onHero) 0.14f else 0.05f),
             topLeft = Offset(0f, trackTop),
             size = Size(w, trackH),
             cornerRadius = CornerRadius(10.dp.toPx())
         )
 
-        // сегменты диапазонов: широкие снизу, узкие поверх
+        // сегменты диапазонов: широкие снизу, узкие поверх.
+        // fToX даёт ДОЛЮ 0..1 — в DrawScope координатах умножаем на ширину.
         val segments = Bands.bands
             .filter { it.name != "ALL" }
             .sortedByDescending { it.maxHz - it.minHz }
         for (b in segments) {
-            val x1 = fToX(b.minHz.toFloat()).coerceIn(0f, w)
-            val x2 = fToX(b.maxHz.toFloat()).coerceIn(0f, w)
+            val x1 = fToX(b.minHz.toFloat()) * w
+            val x2 = fToX(b.maxHz.toFloat()) * w
             if (x2 - x1 < 1.5f) continue
             val isCurrent = shownHz >= b.minHz && shownHz <= b.maxHz
+            val base = modeColor(b.defaultMode)
+            // на градиенте осветляем цвет сегмента, иначе синий тонет в синем
+            val fill = if (onHero) lerpColor(base, Color.White, 0.45f) else base
             drawRoundRect(
-                color = modeColor(b.defaultMode).copy(alpha = if (isCurrent) 0.62f else 0.30f),
+                color = fill.copy(alpha = if (isCurrent) (if (onHero) 0.85f else 0.62f) else (if (onHero) 0.45f else 0.30f)),
                 topLeft = Offset(x1, trackTop),
                 size = Size(x2 - x1, trackH),
                 cornerRadius = CornerRadius(4.dp.toPx())
@@ -152,7 +159,7 @@ fun BandRibbon(
 
         // деления лог-шкалы
         for (t in listOf(200_000L, 500_000L, 1_000_000L, 2_000_000L, 5_000_000L, 10_000_000L, 20_000_000L, 50_000_000L, 100_000_000L)) {
-            val x = fToX(t.toFloat())
+            val x = fToX(t.toFloat()) * w
             drawLine(
                 color = labelColor.copy(alpha = 0.5f),
                 start = Offset(x, trackBottom),
@@ -172,7 +179,7 @@ fun BandRibbon(
         }
 
         // маркер текущей частоты
-        val mx = if (dragHz != null) fToX(shownHz.toFloat()) else markerX
+        val mx = (if (dragHz != null) fToX(shownHz.toFloat()) else markerX) * w
         drawLine(
             color = accent,
             start = Offset(mx, trackTop - 3.dp.toPx()),
@@ -192,6 +199,14 @@ private const val F_MIN = 150_000f
 private const val F_MAX = 108_000_000f
 private val L_MIN = log10(F_MIN)
 private val L_MAX = log10(F_MAX)
+
+/** Смешать два цвета (t = 0..1 → от a к b). */
+private fun lerpColor(a: Color, b: Color, t: Float): Color = Color(
+    red = a.red + (b.red - a.red) * t,
+    green = a.green + (b.green - a.green) * t,
+    blue = a.blue + (b.blue - a.blue) * t,
+    alpha = a.alpha
+)
 
 private fun fToX(f: Float): Float =
     ((log10(max(f, F_MIN)) - L_MIN) / (L_MAX - L_MIN)).toFloat()

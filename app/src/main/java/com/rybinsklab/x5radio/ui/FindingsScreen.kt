@@ -172,7 +172,7 @@ fun OnlineJournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Card(shape = RoundedCornerShape(14.dp)) {
+        Card(shape = RoundedCornerShape(20.dp)) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Public, null, tint = RyblabNeon, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
