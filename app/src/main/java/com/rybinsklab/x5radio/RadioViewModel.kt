@@ -610,14 +610,11 @@ class RadioViewModel(context: Context) : ViewModel() {
     private fun processLine(line: String) {
         if (line.isBlank()) return
         Protocol.parseStatus(line)?.let { st ->
-            // при сканировании собираю пики
-            if (_scanning.value) {
-                val st0 = st
-                val hz = st0.freqHz
-                if (hz > 0) {
-                    _scanBuffer.add(ScanPeak((hz / 1000).toInt(), st0.rssi, st0.snr))
-                }
-            }
+            // ВАЖНО: пики скана здесь НЕ собираются. Раньше каждая статусная
+            // строка во время скана писалась как пик с текущей частотой
+            // приёмника — при ходьбе по диапазонам в результаты попадал мусор
+            // с чужих частот (3850 кГц из соседнего диапазона и т.п.).
+            // Пики добавляет только цикл startScan, с проверкой частоты.
             _status.value = st
             // предиктивная модель: подтверждаем превью реальным статусом
             val prevFreq = _display.value.freqHz
@@ -1472,15 +1469,19 @@ class RadioViewModel(context: Context) : ViewModel() {
     /**
      * Скан диапазона.
      *
-     * Ключевое изменение v1.7.1: полоса сканирования выбирается ЯВНО — по
-     * названию диапазона приёмника (67–108 МГц FM, 31M, 41M, …) или вручную.
-     * Раньше приложение надеялось, что приёмник сам подберёт диапазон по
-     * команде F, и в худшем случае долго перебирал B наугад.
+     * v1.7.2: скан живёт в ОДНОМ «транспортном» диапазоне приёмника — FM-скан
+     * в VHF (64–108 МГц), всё остальное в ALL (0.15–30 МГц покрывает все КВ
+     * полосы: 11M…90M, MW, любительские, CB). Внутри скана диапазоны НЕ
+     * переключаются: устаревший статус (~1 с по BLE) превращал проверку
+     * «частота вне диапазона» в бесконечную ходьбу по таблице — приёмник
+     * скакал по диапазонам и скан сдавался.
      *
-     * Порядок работы на каждой частоте:
-     *  1) убедиться, что приёмник в нужном диапазоне (один B, а не сорок);
-     *  2) переключить режим, если он не тот (M/m — до нужного);
-     *  3) F&lt;Hz&gt; и дождаться статуса;
+     * Порядок работы:
+     *  1) один раз войти в транспортный диапазон (B/b с ожиданием смены);
+     *  2) один раз выставить режим (M/m; из FM — через ALL);
+     *  3) F&lt;Hz&gt; с шагом; если частота не подтвердилась — один раз
+     *     вернуть транспортный диапазон и повторить F (без перебора узких
+     *     диапазонов);
      *  4) записать RSSI/SNR в буфер и в спектрограмму.
      */
     fun startScan(
@@ -1511,64 +1512,63 @@ class RadioViewModel(context: Context) : ViewModel() {
                     .sortedByDescending { it.rssi }
             }
 
-            // 1) выбрать диапазон приёмника, если задан по имени
-            if (bandName.isNotBlank()) {
-                if (!switchToBand(bandName, fromKhz * 1000L)) {
-                    withContextMain("Приёмник не смог перейти на диапазон $bandName — скан остановлен")
+            // транспортный диапазон и режим
+            val bandSel = if (bandName.isNotBlank())
+                Bands.bandByName(bandName, fromKhz * 1000L)
+            else null
+            val m = mode.ifBlank { bandSel?.defaultMode ?: "AM" }
+            val transport = if (m == "FM" || bandSel?.defaultMode == "FM") "VHF" else "ALL"
+
+            if (transport == "VHF" && (f < 64_000_000L || end > 108_000_000L)) {
+                withContextMain("FM-скан возможен только в 64–108 МГц — поправьте границы")
+                _scanning.value = false
+                return@launch
+            }
+            if (transport == "ALL" && (f < 150_000L || end > 30_000_000L)) {
+                withContextMain("КВ-скан возможен только в 0.15–30 МГц (FM — выберите режим FM)")
+                _scanning.value = false
+                return@launch
+            }
+
+            // 1) транспортный диапазон — один раз
+            if (!switchToBand(transport, if (transport == "ALL") 150_000L else f)) {
+                withContextMain("Приёмник не смог перейти на диапазон $transport — скан остановлен")
+                _scanning.value = false
+                return@launch
+            }
+            // 2) режим — один раз (при входе в диапазон прошивка ставит bandMode)
+            if (_status.value?.mode != m) {
+                if (!switchToMode(m)) {
+                    withContextMain("Приёмник не смог перейти в режим $m — скан остановлен")
                     _scanning.value = false
                     return@launch
-                }
-            }
-            // 2) выбрать режим (после диапазона — при смене диапазона приёмник
-            //    сам ставит режим диапазона)
-            if (mode.isNotBlank()) {
-                val st = _status.value
-                if (st != null && st.mode != mode) {
-                    if (st.mode == "FM") {
-                        // из FM выйти нельзя — уходим через ALL (AM)
-                        switchToBand("ALL", fromKhz * 1000L)
-                        delay(300)
-                        if (bandName.isNotBlank()) switchToBand(bandName, fromKhz * 1000L)
-                    }
-                    if (!switchToMode(mode)) {
-                        withContextMain("Приёмник не смог перейти в режим $mode — скан остановлен")
-                        _scanning.value = false
-                        return@launch
-                    }
                 }
             }
 
             while (f <= end && guard < 6000 && isActive && link.isOpen()) {
                 _scanProgress.value = (((f - fromKhz * 1000L) * 100) / span).toInt().coerceIn(0, 100)
 
-                // частота вне текущего диапазона приёмника — подберём диапазон один раз
-                if (!freqInCurrentBand(f)) {
-                    val target = Bands.bandFor(f, if (mode.isNotBlank()) mode else null)
-                    if (target == null) {
-                        // частоты нет ни в одном диапазоне — идём к следующей
-                        f += step * 1000; guard++
-                        continue
-                    }
-                    if (!switchToBand(target.name, f)) {
-                        withContextMain("Сканер: не удалось войти в диапазон ${target.name}")
-                        break
-                    }
-                }
-                // режим не тот — переключаем
-                if (mode.isNotBlank() && _status.value?.mode != mode) {
-                    if (!switchToMode(mode)) {
-                        withContextMain("Сканер: не удалось переключить режим в $mode")
-                        break
-                    }
-                }
-
                 send("F$f")
                 delay(settleMs)
 
-                val st = _status.value
+                var st = _status.value
+                if (st == null || kotlin.math.abs(st.freqHz - f) > Bands.resolutionFor(st.mode)) {
+                    // частота не подтвердилась — вернуть транспортный диапазон
+                    // и повторить F один раз (статус мог показать чужой диапазон)
+                    switchToBand(transport, f.coerceIn(150_000L, 30_000_000L))
+                    if (_status.value?.mode != m) switchToMode(m)
+                    send("F$f")
+                    delay(settleMs)
+                    st = _status.value
+                }
+
                 if (st != null && kotlin.math.abs(st.freqHz - f) <= Bands.resolutionFor(st.mode)) {
-                    _scanBuffer.add(ScanPeak((f / 1000).toInt(), st.rssi, st.snr))
-                    addWaterfall((f / 1000).toInt(), st.rssi)
+                    // без дублей: статус может прийти дважды на одной частоте
+                    val khz = (f / 1000).toInt()
+                    if (_scanBuffer.isEmpty() || _scanBuffer.last().freqKhz != khz) {
+                        _scanBuffer.add(ScanPeak(khz, st.rssi, st.snr))
+                        addWaterfall(khz, st.rssi)
+                    }
                 }
 
                 // live-публикация результатов каждые ~1.5с
@@ -1585,55 +1585,70 @@ class RadioViewModel(context: Context) : ViewModel() {
         }
     }
 
-    /** Текущий диапазон приёмника — содержит частоту? */
-    private fun freqInCurrentBand(hz: Long): Boolean {
-        val st = _status.value ?: return false
-        val band = Bands.bandByName(st.band) ?: return true // неизвестный band — считаем, что подходит
-        return Bands.inBand(hz, band)
-    }
-
     /**
      * Переключить приёмник на нужный диапазон.
      *
-     * B листает по таблице диапазонов (28 штук). Чтобы не идти вслепую,
-     * запоминаем текущий индекс и шагаем до нужного по кратчайшему пути,
-     * сверяясь со статусом.
+     * B/b листает по таблице диапазонов (28 позиций). Статус по BLE приходит
+     * ~1 раз в секунду, поэтому после каждого шага жду ФАКТИЧЕСКОЙ смены
+     * диапазона в статусе (до 2 с): слепые шаги по устаревшей позиции с
+     * короткой паузой давали «скачки» — направление пересчитывалось от старой
+     * точки, и приёмник метался по таблице.
      *
-     * Учтём два момента:
-     *  - при смене диапазона приёмник берёт РЕЖИМ из bandMode диапазона,
-     *    поэтому режим переключаем ПОСЛЕ диапазона;
-     *  - имена диапазонов могут совпадать (15M есть и в AM, и в USB-секции),
-     *    поэтому targetHz помогает выбрать нужный.
+     * Дубликаты имён (15M = AM 18.9–19.1 и USB 21.0–21.5): при входе в
+     * диапазон прошивка ставит bandMode, поэтому «свой» 15M узнаю по режиму
+     * статуса, а не по частоте.
      */
     private suspend fun switchToBand(target: String, targetHz: Long = 0): Boolean {
-        val st = _status.value ?: return false
         val wanted = Bands.bandByName(target, targetHz) ?: return false
-        // индекс в таблице (может быть несколько с одинаковым именем)
-        val index = Bands.bands.indexOfFirst {
-            it.name.equals(wanted.name, true) && it.minHz == wanted.minHz && it.maxHz == wanted.maxHz
-        }
-        if (index < 0) return false
+        val duplicates = Bands.bandsByName(wanted.name).size > 1
 
-        var guard = 0
-        while (guard++ < 40 && kotlinx.coroutines.currentCoroutineContext().isActive) {
-            val cur = _status.value?.band ?: return false
-            // совпали по имени — но проверим границы, чтобы не попасть на другой 15M
-            if (cur.equals(wanted.name, true)) {
-                val curBand = Bands.bandByName(cur, targetHz)
-                if (curBand != null && curBand.minHz == wanted.minHz) return true
-            }
-            val curIdx = Bands.bands.indexOfFirst {
-                it.name.equals(cur, true) && it.minHz == Bands.bandByName(cur, targetHz)?.minHz
-            }
-            if (curIdx < 0) { send("B"); delay(300); continue }
-            val forward = (index - curIdx + Bands.bands.size) % Bands.bands.size
-            val back = (curIdx - index + Bands.bands.size) % Bands.bands.size
-            send(if (forward <= back) "B" else "b")
-            delay(300)
+        suspend fun arrived(): Boolean {
+            val st = _status.value ?: return false
+            if (!st.band.equals(wanted.name, true)) return false
+            if (!duplicates) return true
+            return st.mode == wanted.defaultMode
         }
-        val cur = _status.value?.band ?: return false
-        return cur.equals(wanted.name, true) &&
-            Bands.bandByName(cur, targetHz)?.minHz == wanted.minHz
+
+        // позиция в таблице по имени + режиму (для двух 15M)
+        fun currentIdx(): Int {
+            val st = _status.value ?: return -1
+            val first = Bands.bands.indexOfFirst { it.name.equals(st.band, true) }
+            if (first < 0) return -1
+            if (Bands.bandsByName(st.band).size == 1) return first
+            val byMode = Bands.bands.indexOfFirst {
+                it.name.equals(st.band, true) && it.defaultMode == st.mode
+            }
+            return if (byMode >= 0) byMode else first
+        }
+
+        if (arrived()) return true
+        var guard = 0
+        var timeouts = 0
+        while (guard++ < 34 && kotlinx.coroutines.currentCoroutineContext().isActive && link.isOpen()) {
+            val curIdx = currentIdx()
+            val tgtIdx = Bands.bands.indexOf(wanted)
+            if (curIdx < 0 || tgtIdx < 0) return false
+            val forward = (tgtIdx - curIdx + Bands.bands.size) % Bands.bands.size
+            val back = (curIdx - tgtIdx + Bands.bands.size) % Bands.bands.size
+            send(if (forward <= back) "B" else "b")
+            // ждём фактической смены диапазона в статусе
+            val before = _status.value?.band
+            val deadline = System.currentTimeMillis() + 2000
+            var changed = false
+            while (System.currentTimeMillis() < deadline) {
+                delay(120)
+                val s = _status.value ?: continue
+                if (s.band != before) { changed = true; break }
+            }
+            if (!changed) {
+                // статус замер (плохой линк) — не шлём B вслепую
+                if (++timeouts >= 3) return false
+                continue
+            }
+            timeouts = 0
+            if (arrived()) return true
+        }
+        return arrived()
     }
 
     /**

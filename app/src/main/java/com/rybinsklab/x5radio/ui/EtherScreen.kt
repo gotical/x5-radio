@@ -353,11 +353,16 @@ fun ScannerSection(vm: RadioViewModel) {
     var to by rememberSaveable { mutableStateOf("7300") }
     var step by rememberSaveable { mutableStateOf("5") }
     var bandName by rememberSaveable { mutableStateOf("") }
+    var bandMinHz by rememberSaveable { mutableLongStateOf(0L) }
     var mode by rememberSaveable { mutableStateOf("") }
     var showBands by remember { mutableStateOf(false) }
 
-    // границы выбранного диапазона — подставляем автоматически
-    val selected = remember(bandName) { Bands.bandByName(bandName) }
+    // границы выбранного диапазона — подставляем автоматически.
+    // bandMinHz различает варианты с одним именем (15M есть и AM, и USB)
+    val selected = remember(bandName, bandMinHz) {
+        Bands.bands.firstOrNull { it.name.equals(bandName, true) && it.minHz == bandMinHz }
+            ?: Bands.bandByName(bandName)
+    }
     LaunchedEffect(selected) {
         val b = selected ?: return@LaunchedEffect
         from = (b.minHz / 1000).toString()
@@ -391,8 +396,14 @@ fun ScannerSection(vm: RadioViewModel) {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         if (bandName.isBlank()) "Выбрать диапазон"
-                        else "$bandName · ${selected?.let { (it.minHz / 1000000.0).let { f -> "%.1f".format(f) } } ?: ""}–" +
-                                "${selected?.let { (it.maxHz / 1000000.0).let { f -> "%.1f".format(f) } } ?: ""} МГц"
+                        else {
+                            // для вариантов с одинаковым именем (два 15M) показываем режим
+                            val dup = Bands.bandsByName(bandName).size > 1
+                            val suffix = if (dup) " · ${selected?.defaultMode ?: "?"}" else ""
+                            val lo = selected?.let { "%.1f".format(it.minHz / 1_000_000.0) } ?: "?"
+                            val hi = selected?.let { "%.1f".format(it.maxHz / 1_000_000.0) } ?: "?"
+                            "$bandName$suffix · $lo–$hi МГц"
+                        }
                     )
                     Spacer(Modifier.weight(1f))
                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
@@ -498,8 +509,9 @@ fun ScannerSection(vm: RadioViewModel) {
     // диалог выбора диапазона
     if (showBands) {
         BandPickerDialog(
-            selected = bandName,
-            onOk = { b -> bandName = b; showBands = false },
+            selectedName = bandName,
+            selectedMinHz = bandMinHz,
+            onOk = { b -> bandName = b.name; bandMinHz = b.minHz; showBands = false },
             onDismiss = { showBands = false }
         )
     }
@@ -508,11 +520,14 @@ fun ScannerSection(vm: RadioViewModel) {
 /**
  * Выбор диапазона сканирования — полный список диапазонов приёмника.
  * Границы подставляются автоматически, но их можно править вручную.
+ * Имя «15M» встречается дважды (AM и USB) — выбор различает их по границам,
+ * наружу отдаётся Band целиком.
  */
 @Composable
 fun BandPickerDialog(
-    selected: String,
-    onOk: (String) -> Unit,
+    selectedName: String,
+    selectedMinHz: Long,
+    onOk: (com.rybinsklab.x5radio.Bands.Band) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
@@ -542,22 +557,23 @@ fun BandPickerDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(list) { b ->
-                        val isSel = b.name == selected
+                        val isSel = b.name.equals(selectedName, true) && b.minHz == selectedMinHz
                         Card(
                             shape = RoundedCornerShape(10.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSel) MaterialTheme.colorScheme.surfaceVariant
                                 else MaterialTheme.colorScheme.surface
                             ),
-                            modifier = Modifier.fillMaxWidth().clickable { onOk(b.name) }
+                            modifier = Modifier.fillMaxWidth().clickable { onOk(b) }
                         ) {
                             Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    b.name,
+                                    if (Bands.bandsByName(b.name).size > 1) "${b.name} ${b.defaultMode}"
+                                    else b.name,
                                     fontFamily = FontFamily.Monospace,
                                     color = RyblabNeon,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.width(52.dp)
+                                    modifier = Modifier.width(76.dp)
                                 )
                                 Column(Modifier.weight(1f)) {
                                     Text(
