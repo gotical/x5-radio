@@ -43,6 +43,7 @@ fun PresetsScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf<Preset?>(null) }
     var adding by remember { mutableStateOf(false) }
     var qrData by remember { mutableStateOf<String?>(null) }
+    var showCloud by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.refreshPresets() }
 
@@ -90,6 +91,10 @@ fun PresetsScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             ActionTile(Icons.Default.Add, "Добавить", Modifier.weight(1f)) { adding = true }
             ActionTile(Icons.Default.QrCode2, "QR", Modifier.weight(1f)) {
                 qrData = vm.exportPresetsText()
+            }
+            ActionTile(Icons.Default.CloudSync, "Облако", Modifier.weight(1f)) {
+                showCloud = true
+                vm.cloudRefreshList()
             }
             ActionTile(Icons.Default.FileDownload, "Экспорт", Modifier.weight(1f)) {
                 exportLauncher.launch("ryblab-radio-presets.json")
@@ -170,6 +175,9 @@ fun PresetsScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 
     qrData?.let { data ->
         QrDialog(data = data, onDismiss = { qrData = null })
+    }
+    if (showCloud) {
+        CloudDialog(vm = vm, onDismiss = { showCloud = false })
     }
 }
 
@@ -339,6 +347,80 @@ fun QrDialog(data: String, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } }
+    )
+}
+
+/**
+ * Облачный бэкап: отправить снапшот (пресеты + слоты) на сервер и
+ * скачать чужой — так пресеты переносятся между телефонами.
+ */
+@Composable
+fun CloudDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
+    val snaps by vm.cloudSnaps.collectAsState()
+    val busy = vm.cloudBusy
+    val ctx = LocalContext.current
+    val settings = remember { com.rybinsklab.x5radio.AppSettings.get(ctx) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Облако") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Снапшот: пресеты + слоты одним архивом на rybinsklab.ru. " +
+                            "Это устройство: ${if (settings.deviceName.isBlank()) settings.deviceId else settings.deviceName}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = { vm.cloudPush() },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.CloudUpload, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Отправить на сервер")
+                }
+                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                Text(
+                    "Снапшоты устройств",
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
+                )
+                if (snaps.isEmpty()) {
+                    Text(
+                        "Пока пусто — сначала отправь свой снапшот.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (s in snaps) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        s.deviceName.ifBlank { s.deviceId },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.getDefault())
+                                            .format(java.util.Date(s.updatedAt)) +
+                                                " · записей: ${s.count}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { vm.cloudPull(s.deviceId); onDismiss() },
+                                    enabled = !busy
+                                ) { Text("Загрузить") }
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } }

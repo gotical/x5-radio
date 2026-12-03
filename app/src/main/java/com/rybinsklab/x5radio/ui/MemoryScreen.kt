@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,20 @@ fun MemoryScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 
     var showSave by remember { mutableStateOf(false) }
     var editSlot by remember { mutableStateOf<Protocol.MemorySlot?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+
+    // поиск: имя слота, частота, диапазон, режим, номер
+    val shownSlots = remember(slots, query) {
+        val q = query.trim()
+        if (q.isBlank()) slots
+        else slots.filter { s ->
+            s.name.contains(q, true) ||
+                    s.band.contains(q, true) ||
+                    s.mode.contains(q, true) ||
+                    (s.freqHz / 1000).toString().contains(q) ||
+                    s.index.toString().contains(q)
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -67,6 +82,17 @@ fun MemoryScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             }
         }
 
+        // поиск по 99 слотам: имя / частота / диапазон / режим / номер
+        if (slots.size > 8) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Поиск: имя, частота, 41M…") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         if (slots.isEmpty()) {
             Card(shape = RoundedCornerShape(14.dp)) {
                 Text(
@@ -80,7 +106,7 @@ fun MemoryScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(slots) { s ->
+            items(shownSlots) { s ->
                 SlotCard(
                     s = s,
                     onGo = { vm.goToSlot(s) },

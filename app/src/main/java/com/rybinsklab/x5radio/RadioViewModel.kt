@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -98,6 +100,33 @@ class RadioViewModel(context: Context) : ViewModel() {
 
     private val _sdrLoading = MutableStateFlow(false)
     val sdrLoading: StateFlow<Boolean> = _sdrLoading
+
+    // ---------- умные рекомендации ----------
+
+    /** Солнечные индексы (SFI/Kp/условия) — кэш hamqsl. */
+    private val _solar = MutableStateFlow<SmartEngine.Solar?>(null)
+    val solar: StateFlow<SmartEngine.Solar?> = _solar
+
+    /** Топ диапазонов «что слушать сейчас». */
+    private val _smartRecs = MutableStateFlow<List<SmartEngine.Rec>>(emptyList())
+    val smartRecs: StateFlow<List<SmartEngine.Rec>> = _smartRecs
+
+    /** Сводка «почему сейчас так» одной строкой. */
+    private val _smartHeadline = MutableStateFlow("")
+    val smartHeadline: StateFlow<String> = _smartHeadline
+
+    /**
+     * Пересчитать рекомендации: солнце (кэш 1 ч) + время суток + координаты.
+     * Лёгкая операция — можно дёргать хоть каждую минуту.
+     */
+    fun refreshSmart() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val s = SmartEngine.obtain(appContext)
+            _solar.value = s
+            _smartRecs.value = SmartEngine.recommendations(lat, lon, s)
+            _smartHeadline.value = SmartEngine.headline(lat, lon, s)
+        }
+    }
 
     // ---------- сканер ----------
 
@@ -465,6 +494,7 @@ class RadioViewModel(context: Context) : ViewModel() {
                     lat = it.latitude
                     lon = it.longitude
                     withContextMain("Местоположение определено: %.4f, %.4f".format(lat, lon))
+                    refreshSmart() // координаты изменились — пересчитать рекомендации
                 } ?: withContextMain("GPS недоступен — использую координаты по умолчанию")
             }.onFailure { withContextMain("GPS: ${it.message}") }
         }
@@ -477,6 +507,13 @@ class RadioViewModel(context: Context) : ViewModel() {
         link.logger = { msg -> diag(msg) }
         viewModelScope.launch(Dispatchers.IO) {
             link.rx.collect { chunk -> handleChunk(chunk) }
+        }
+        // умные рекомендации: раз в минуту (время суток едет само)
+        viewModelScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                refreshSmart()
+                delay(60_000)
+            }
         }
         // дренаж очереди записи: гарантирует доставку команд
         viewModelScope.launch(Dispatchers.IO) {
@@ -1382,6 +1419,68 @@ class RadioViewModel(context: Context) : ViewModel() {
         return backupJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(SlotBackup.serializer()), data)
     }
 
+    // ---------- облако (бэкап пресетов + слотов) ----------
+
+    private val _cloudSnaps = MutableStateFlow<List<SyncApi.SnapshotInfo>>(emptyList())
+    val cloudSnaps: StateFlow<List<SyncApi.SnapshotInfo>> = _cloudSnaps
+
+    var cloudBusy: Boolean by androidx.compose.runtime.mutableStateOf(false)
+        private set
+
+    // делегаты для mutableStateOf (getValue/setValue)
+
+    /** Собрать payload: пресеты + слоты одним JSON. */
+    private fun buildSyncPayload(): String {
+        val o = org.json.JSONObject()
+        o.put("presets", exportPresetsText())
+        o.put("slots", exportSlotsText())
+        return o.toString()
+    }
+
+    /** Отправить снапшот этого устройства в облако. */
+    fun cloudPush() {
+        if (cloudBusy) return
+        cloudBusy = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val st = AppSettings.get(appContext)
+            runCatching {
+                val payload = buildSyncPayload()
+                SyncApi.push(st.deviceId, st.deviceName, payload, _presets.value.size + _slots.value.size)
+            }.onSuccess { withContextMain("Облако: отправлено (${_presets.value.size} пресетов + ${_slots.value.size} слотов)") }
+                .onFailure { withContextMain("Облако не приняло: ${it.message}") }
+            cloudBusy = false
+        }
+    }
+
+    /** Обновить список снапшотов (всех устройств). */
+    fun cloudRefreshList() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { SyncApi.list() }
+                .onSuccess { _cloudSnaps.value = it }
+                .onFailure { withContextMain("Облако: ${it.message}") }
+        }
+    }
+
+    /** Скачать чужой (или свой) снапшот и импортировать пресеты + слоты. */
+    fun cloudPull(deviceId: String) {
+        if (cloudBusy) return
+        cloudBusy = true
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val payload = SyncApi.pull(deviceId)
+                val o = org.json.JSONObject(payload)
+                val presets = o.optString("presets", "")
+                val slots = o.optString("slots", "")
+                if (presets.isNotBlank()) importPresetsText(presets)
+                if (slots.isNotBlank()) importSlotsText(slots)
+                presets.isBlank() && slots.isBlank()
+            }.onSuccess { empty ->
+                withContextMain(if (empty) "Снапшот пуст" else "Загружено из облака")
+            }.onFailure { withContextMain("Облако: ${it.message}") }
+            cloudBusy = false
+        }
+    }
+
     /** Применить бэкап: записать каждый слот обратно в приёмник. */
     fun importSlotsText(text: String) {
         val data = runCatching {
@@ -1491,6 +1590,7 @@ class RadioViewModel(context: Context) : ViewModel() {
         settleMs: Long = 700,
         bandName: String = "",
         mode: String = "",
+        autoTune: Boolean = false,
     ) {
         if (_scanning.value) return
         _peaks.value = emptyList()
@@ -1581,6 +1681,16 @@ class RadioViewModel(context: Context) : ViewModel() {
             publishLive()
             _scanning.value = false
             _scanProgress.value = 100
+
+            // автопоиск: сразу встать на самый громкий найденный сигнал
+            if (autoTune && isActive) {
+                val best = _scanBuffer.maxByOrNull { it.rssi }
+                if (best != null) {
+                    goToHzBlocking(best.freqKhz * 1000L)
+                    withContextMain("Лучший сигнал: ${best.freqKhz} кГц (S${best.rssi}) — настроился")
+                    return@launch
+                }
+            }
             withContextMain("Скан завершён: сигналов ${_peaks.value.size}")
         }
     }

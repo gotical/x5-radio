@@ -143,6 +143,9 @@ fun OnAirSection(vm: RadioViewModel) {
             }
         }
 
+        // умные рекомендации: что слушать прямо сейчас
+        SmartCard(vm = vm)
+
         // фильтры
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(
@@ -348,6 +351,7 @@ fun ScannerSection(vm: RadioViewModel) {
     val progress by vm.scanProgress.collectAsState()
     val peaks by vm.peaks.collectAsState()
     val connected = vm.linkState.collectAsState().value == com.rybinsklab.x5radio.LinkState.CONNECTED
+    val context = LocalContext.current
 
     var from by rememberSaveable { mutableStateOf("5900") }
     var to by rememberSaveable { mutableStateOf("7300") }
@@ -449,6 +453,17 @@ fun ScannerSection(vm: RadioViewModel) {
                     Text("$threshold", fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.labelMedium)
                 }
+                // автопоиск: после скана встать на самый громкий сигнал
+                var autoTune by rememberSaveable { mutableStateOf(true) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = autoTune, onCheckedChange = { autoTune = it })
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "После скана включить лучший сигнал",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Button(
                     onClick = {
                         if (scanning) vm.stopFrequencyScan()
@@ -456,8 +471,10 @@ fun ScannerSection(vm: RadioViewModel) {
                             from.toIntOrNull() ?: 5900,
                             to.toIntOrNull() ?: 7300,
                             step.toIntOrNull() ?: 5,
+                            com.rybinsklab.x5radio.AppSettings.get(context).scanSettleMs.toLong(),
                             bandName = bandName,
-                            mode = mode
+                            mode = mode,
+                            autoTune = autoTune
                         )
                     },
                     enabled = connected,
@@ -779,5 +796,104 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
             },
             onDismiss = { addItem = null }
         )
+    }
+}
+
+/**
+ * Smart-карточка «Что слушать сейчас» — для новичков: три диапазона,
+ * которые лучше всего работают прямо сейчас, с объяснением ПОЧЕМУ
+ * (время суток + координаты + солнечные индексы). Кнопки:
+ *  - «Слушать» — сразу на центр диапазона с правильной модуляцией;
+ *  - «Скан» — автопоиск по диапазону с авто-переходом на лучший сигнал.
+ */
+@Composable
+fun SmartCard(vm: RadioViewModel) {
+    val recs by vm.smartRecs.collectAsState()
+    val headline by vm.smartHeadline.collectAsState()
+    val solar by vm.solar.collectAsState()
+    val ctx = LocalContext.current
+
+    LaunchedEffect(Unit) { vm.refreshSmart() }
+    if (recs.isEmpty()) return
+
+    Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.AutoAwesome, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Что слушать сейчас",
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                headline,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (solar != null) {
+                Text(
+                    "Солнце: SFI ${solar!!.sfi} · Kp ${solar!!.kIndex} · пятна ${solar!!.sunspots}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            for (rec in recs) {
+                val accent = modeColor(rec.mode)
+                Column(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${rec.bandName} · ${rec.mode}",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        // маленький индикатор уверенности
+                        Text(
+                            "${rec.score}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.weight(1f))
+                        TextButton(
+                            onClick = {
+                                // VHF: не в мёртвую середину, а на вещательный FM
+                                val hz = if (rec.bandName == "VHF") 101_000_000L
+                                else (rec.minHz + rec.maxHz) / 2
+                                com.rybinsklab.x5radio.Haptics.tick(ctx)
+                                vm.goToHz(hz)
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) { Text("Слушать") }
+                        TextButton(
+                            onClick = {
+                                val step = if (rec.mode == "FM") 100 else 5
+                                val settle = com.rybinsklab.x5radio.AppSettings
+                                    .get(ctx).scanSettleMs.toLong()
+                                com.rybinsklab.x5radio.Haptics.tick(ctx)
+                                vm.startScan(
+                                    (rec.minHz / 1000).toInt(),
+                                    (rec.maxHz / 1000).toInt(),
+                                    step,
+                                    settle,
+                                    rec.bandName,
+                                    rec.mode,
+                                    autoTune = true
+                                )
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) { Text("Скан") }
+                    }
+                    Text(
+                        rec.reason,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }

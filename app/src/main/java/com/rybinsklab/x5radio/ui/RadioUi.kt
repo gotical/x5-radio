@@ -2,6 +2,11 @@ package com.rybinsklab.x5radio.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -145,15 +150,26 @@ fun RadioApp(vm: RadioViewModel) {
         if (!connected) {
             ScannerScreen(vm, Modifier.padding(pad))
         } else {
-            when (tab) {
-                0 -> RadioScreen(vm, Modifier.padding(pad))
-                1 -> EtherScreen(vm, Modifier.padding(pad))
-                2 -> MemoryScreen(vm, Modifier.padding(pad))
-                3 -> PresetsScreen(vm, Modifier.padding(pad))
-                4 -> JournalScreen(vm, Modifier.padding(pad))
-                5 -> OnlineJournalScreen(vm, Modifier.padding(pad))
-                6 -> FirmwareScreen(vm, Modifier.padding(pad))
-                7 -> AiScreen(vm, Modifier.padding(pad))
+            // плавное перелистывание вкладок вместо резкой смены
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(180)) + slideInVertically(
+                        animationSpec = tween(180), initialOffsetY = { it / 24 }
+                    )) togetherWith (fadeOut(animationSpec = tween(140)))
+                },
+                label = "tabSwitch"
+            ) { t ->
+                when (t) {
+                    0 -> RadioScreen(vm, Modifier.padding(pad))
+                    1 -> EtherScreen(vm, Modifier.padding(pad))
+                    2 -> MemoryScreen(vm, Modifier.padding(pad))
+                    3 -> PresetsScreen(vm, Modifier.padding(pad))
+                    4 -> JournalScreen(vm, Modifier.padding(pad))
+                    5 -> OnlineJournalScreen(vm, Modifier.padding(pad))
+                    6 -> FirmwareScreen(vm, Modifier.padding(pad))
+                    7 -> AiScreen(vm, Modifier.padding(pad))
+                }
             }
         }
     }
