@@ -674,15 +674,18 @@ fun ControlButton(
 
 /**
  * Слайдер громкости: локальное значение отображается сразу (не ждём
- * подтверждения приёмника), при расхождении — возврат к реальному.
+ * подтверждения приёмника), после отпускания и подтверждения — возврат
+ * к реальному. Во время перетаскивания синхронизация с приёмником
+ * запрещена: иначе ползунок прыгает между пальцем и отстающим статусом.
  */
 @Composable
 fun VolumeCard(shownVolume: Int, realVolume: Int, onVolume: (Int) -> Unit) {
     var local by remember { mutableFloatStateOf(-1f) }
+    var dragging by remember { mutableStateOf(false) }
 
-    // если приёмник подтвердил наше значение — сбрасываем локальное
-    LaunchedEffect(realVolume) {
-        if (local >= 0 && kotlin.math.abs(realVolume - local) <= 1) local = -1f
+    // приёмник подтвердил наше значение, но только вне жеста перетаскивания
+    LaunchedEffect(realVolume, dragging) {
+        if (!dragging && local >= 0 && kotlin.math.abs(realVolume - local) <= 1) local = -1f
     }
 
     val value = if (local >= 0f) local else (realVolume / 63f)
@@ -703,9 +706,11 @@ fun VolumeCard(shownVolume: Int, realVolume: Int, onVolume: (Int) -> Unit) {
             Slider(
                 value = value.coerceIn(0f, 1f),
                 onValueChange = { f ->
+                    dragging = true
                     local = f
                     onVolume((f * 63).toInt())
                 },
+                onValueChangeFinished = { dragging = false },
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),

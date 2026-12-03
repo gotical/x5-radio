@@ -117,8 +117,26 @@ object Bands {
         return pool.minByOrNull { it.maxHz - it.minHz }
     }
 
-    /** Диапазон по имени (для слотов памяти и deep link). */
-    fun bandByName(name: String): Band? = bands.firstOrNull { it.name.equals(name, true) }
+    /**
+     * Найти диапазон по имени.
+     *
+     * Внимание: имя "15M" встречается в прошивке ДВАЖДЫ — 18.9–19.1 МГц (AM)
+     * и 21.0–21.5 МГц (USB). Поэтому при поиске по имени можно получить не тот
+     * диапазон; use preferHz, чтобы выбрать нужный.
+     */
+    fun bandByName(name: String, preferHz: Long = 0): Band? {
+        val matches = bands.filter { it.name.equals(name, true) }
+        if (matches.isEmpty()) return null
+        if (matches.size == 1) return matches[0]
+        // несколько диапазонов с одним именем — выбираем по частоте
+        if (preferHz > 0) {
+            matches.firstOrNull { inBand(preferHz, it) }?.let { return it }
+        }
+        return matches[0]
+    }
+
+    /** Все диапазоны с указанным именем (для одинаковых имён вроде 15M). */
+    fun bandsByName(name: String): List<Band> = bands.filter { it.name.equals(name, true) }
 
     /** Частота внутри диапазона? */
     fun inBand(freqHz: Long, band: Band): Boolean = freqHz >= band.minHz && freqHz <= band.maxHz

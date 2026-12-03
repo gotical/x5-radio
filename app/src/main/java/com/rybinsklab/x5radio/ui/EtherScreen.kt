@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rybinsklab.x5radio.Bands
 import com.rybinsklab.x5radio.Catalog
 import com.rybinsklab.x5radio.Eibi
 import com.rybinsklab.x5radio.RadioViewModel
@@ -351,20 +352,63 @@ fun ScannerSection(vm: RadioViewModel) {
     var from by rememberSaveable { mutableStateOf("5900") }
     var to by rememberSaveable { mutableStateOf("7300") }
     var step by rememberSaveable { mutableStateOf("5") }
+    var bandName by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf("") }
+    var showBands by remember { mutableStateOf(false) }
+
+    // границы выбранного диапазона — подставляем автоматически
+    val selected = remember(bandName) { Bands.bandByName(bandName) }
+    LaunchedEffect(selected) {
+        val b = selected ?: return@LaunchedEffect
+        from = (b.minHz / 1000).toString()
+        to = (b.maxHz / 1000).toString()
+        // шаг по умолчанию: FM — 100 кГц, остальное — 5 кГц
+        step = if (b.defaultMode == "FM") "100" else "5"
+        if (mode.isBlank()) mode = b.defaultMode
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Сканер КВ по уровню сигнала",
+                    "Сканер по уровню сигнала",
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "Проходит диапазон с заданным шагом, измеряет RSSI/SNR на каждой частоте " +
-                            "и собирает «пики». Работает, пока приёмник подключён по BLE.",
+                    "Выберите диапазон приёмника — приложение само переключит приёмник " +
+                            "на нужную полосу и режим, пройдёт её с заданным шагом и соберёт " +
+                            "уровни сигнала.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                // выбор диапазона
+                OutlinedButton(
+                    onClick = { showBands = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Radio, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (bandName.isBlank()) "Выбрать диапазон"
+                        else "$bandName · ${selected?.let { (it.minHz / 1000000.0).let { f -> "%.1f".format(f) } } ?: ""}–" +
+                                "${selected?.let { (it.maxHz / 1000000.0).let { f -> "%.1f".format(f) } } ?: ""} МГц"
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                }
+
+                // выбор режима
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("FM", "AM", "LSB", "USB").forEach { m ->
+                        FilterChip(
+                            selected = mode == m,
+                            onClick = { mode = if (mode == m) "" else m },
+                            label = { Text(m) }
+                        )
+                    }
+                }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = from, onValueChange = { from = it.filter { c -> c.isDigit() } },
@@ -400,7 +444,9 @@ fun ScannerSection(vm: RadioViewModel) {
                         else vm.startScan(
                             from.toIntOrNull() ?: 5900,
                             to.toIntOrNull() ?: 7300,
-                            step.toIntOrNull() ?: 5
+                            step.toIntOrNull() ?: 5,
+                            bandName = bandName,
+                            mode = mode
                         )
                     },
                     enabled = connected,
@@ -448,6 +494,95 @@ fun ScannerSection(vm: RadioViewModel) {
             }
         }
     }
+
+    // диалог выбора диапазона
+    if (showBands) {
+        BandPickerDialog(
+            selected = bandName,
+            onOk = { b -> bandName = b; showBands = false },
+            onDismiss = { showBands = false }
+        )
+    }
+}
+
+/**
+ * Выбор диапазона сканирования — полный список диапазонов приёмника.
+ * Границы подставляются автоматически, но их можно править вручную.
+ */
+@Composable
+fun BandPickerDialog(
+    selected: String,
+    onOk: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val list = remember(query) {
+        val q = query.trim()
+        Bands.bands.filter { q.isBlank() || it.name.contains(q, true) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Диапазон сканирования") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Поиск: FM, 31M, MW…") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    "Границы подставятся автоматически. Режим выбирается ниже.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 340.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(list) { b ->
+                        val isSel = b.name == selected
+                        Card(
+                            shape = RoundedCornerShape(10.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isSel) MaterialTheme.colorScheme.surfaceVariant
+                                else MaterialTheme.colorScheme.surface
+                            ),
+                            modifier = Modifier.fillMaxWidth().clickable { onOk(b.name) }
+                        ) {
+                            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    b.name,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = RyblabNeon,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.width(52.dp)
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "%.1f – %.1f МГц".format(
+                                            b.minHz / 1_000_000.0, b.maxHz / 1_000_000.0
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        "режим по умолчанию: ${b.defaultMode}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (isSel) {
+                                    Icon(Icons.Default.Check, null, tint = RyblabNeon)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } }
+    )
 }
 
 @Composable
