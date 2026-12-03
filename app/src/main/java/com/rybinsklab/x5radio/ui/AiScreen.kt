@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,12 +58,12 @@ fun AiScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.AutoAwesome, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("ИИ-советник по эфиру", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { showSettings = !showSettings }) {
-                        Icon(Icons.Default.Settings, null, Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Settings, null, Modifier.size(16.dp))
                         Text("API")
                     }
                 }
@@ -82,7 +83,7 @@ fun AiScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
-                        Icon(Icons.Default.Lightbulb, null, Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Lightbulb, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Что слушать?")
                     }
@@ -99,7 +100,7 @@ fun AiScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         onClick = { saveCfg(ctx, cfg); vm.askAi(cfg, question) },
                         enabled = !busy && question.isNotBlank()
                     ) {
-                        Icon(Icons.Default.Send, null)
+                        Icon(Icons.Rounded.Send, null)
                     }
                 }
             }

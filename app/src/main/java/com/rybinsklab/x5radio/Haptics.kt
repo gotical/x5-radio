@@ -18,15 +18,20 @@ object Haptics {
 
     fun tick(ctx: Context) {
         if (!enabled) return
-        val v: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vm = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                ?: return
-            vm.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+        try {
+            val v: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                    ?: return
+                vm.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+            }
+            // короткий сухой тик — 12 мс, без жужжания
+            v.vibrate(VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE))
+        } catch (_: Exception) {
+            // вибрация — не критична: на MIUI без permission VIBRATE и т.п.
+            // просто молча пропускаем (крашило приложение на тапе по ленте)
         }
-        // короткий сухой тик — 12 мс, без жужжания
-        v.vibrate(VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 }

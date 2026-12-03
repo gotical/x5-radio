@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -66,25 +67,25 @@ fun JournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                 selected = section == 0,
                 onClick = { section = 0 },
                 label = { Text("История") },
-                leadingIcon = { if (section == 0) Icon(Icons.Default.History, null, Modifier.size(16.dp)) }
+                leadingIcon = { if (section == 0) Icon(Icons.Rounded.History, null, Modifier.size(16.dp)) }
             )
             FilterChip(
                 selected = section == 1,
                 onClick = { section = 1 },
                 label = { Text("Спектрограмма") },
-                leadingIcon = { if (section == 1) Icon(Icons.Default.GraphicEq, null, Modifier.size(16.dp)) }
+                leadingIcon = { if (section == 1) Icon(Icons.Rounded.GraphicEq, null, Modifier.size(16.dp)) }
             )
         }
 
         when (section) {
             0 -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionTile(Icons.Default.Refresh, "Обновить", Modifier.weight(1f)) { vm.refreshLog() }
-                    ActionTile(Icons.Default.FileDownload, "CSV", Modifier.weight(1f)) {
+                    ActionTile(Icons.Rounded.Refresh, "Обновить", Modifier.weight(1f)) { vm.refreshLog() }
+                    ActionTile(Icons.Rounded.FileDownload, "CSV", Modifier.weight(1f)) {
                         csv = vm.buildLogCsv()
                         exportLauncher.launch("ryblab-radio-log.csv")
                     }
-                    ActionTile(Icons.Default.Delete, "Очистить", Modifier.weight(1f)) { vm.clearLog() }
+                    ActionTile(Icons.Rounded.Delete, "Очистить", Modifier.weight(1f)) { vm.clearLog() }
                 }
                 Text(
                     "Записей: $count",
@@ -123,7 +124,7 @@ fun LogRowCard(r: LogRow, onClick: () -> Unit) {
             Text(
                 "${r.freqKhz}",
                 fontFamily = FontFamily.Monospace,
-                color = RyblabNeon,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 modifier = Modifier.width(64.dp)
@@ -181,11 +182,11 @@ fun WaterfallSection(vm: RadioViewModel) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionTile(Icons.Default.FileDownload, "CSV", Modifier.weight(1f)) {
+            ActionTile(Icons.Rounded.FileDownload, "CSV", Modifier.weight(1f)) {
                 csv = vm.buildWaterfallCsv()
                 exportLauncher.launch("ryblab-radio-waterfall.csv")
             }
-            ActionTile(Icons.Default.Refresh, "Очистить", Modifier.weight(1f)) {
+            ActionTile(Icons.Rounded.Refresh, "Очистить", Modifier.weight(1f)) {
                 vm.clearWaterfall()
             }
         }

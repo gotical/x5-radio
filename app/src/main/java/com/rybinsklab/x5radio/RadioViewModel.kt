@@ -1447,7 +1447,7 @@ class RadioViewModel(context: Context) : ViewModel() {
                 val payload = buildSyncPayload()
                 SyncApi.push(st.deviceId, st.deviceName, payload, _presets.value.size + _slots.value.size)
             }.onSuccess { withContextMain("Облако: отправлено (${_presets.value.size} пресетов + ${_slots.value.size} слотов)") }
-                .onFailure { withContextMain("Облако не приняло: ${it.message}") }
+                .onFailure { withContextMain("Облако: ${netErrMsg(it)}") }
             cloudBusy = false
         }
     }
@@ -1457,7 +1457,7 @@ class RadioViewModel(context: Context) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { SyncApi.list() }
                 .onSuccess { _cloudSnaps.value = it }
-                .onFailure { withContextMain("Облако: ${it.message}") }
+                .onFailure { withContextMain("Облако: ${netErrMsg(it)}") }
         }
     }
 
@@ -1476,7 +1476,7 @@ class RadioViewModel(context: Context) : ViewModel() {
                 presets.isBlank() && slots.isBlank()
             }.onSuccess { empty ->
                 withContextMain(if (empty) "Снапшот пуст" else "Загружено из облака")
-            }.onFailure { withContextMain("Облако: ${it.message}") }
+            }.onFailure { withContextMain("Облако: ${netErrMsg(it)}") }
             cloudBusy = false
         }
     }
@@ -1516,6 +1516,16 @@ class RadioViewModel(context: Context) : ViewModel() {
         }
     }
 
+    /** Человекочитаемая причина сетевого сбоя (VPN, DNS, таймаут…). */
+    private fun netErrMsg(e: Throwable): String = when {
+        e is java.net.UnknownHostException ->
+            "хост не найден — нет интернета или DNS режет (попробуй VPN или мобильный интернет)"
+        e is java.net.ConnectException ->
+            "соединение отклонено — этой сети путь до сервера закрыт (частая причина: VPN даёт зарубежный IP, а российский хостинг их режет — выключи VPN или включи мобильный интернет)"
+        e is java.net.SocketTimeoutException -> "таймаут — сеть слишком медленная"
+        else -> e.message ?: "ошибка сети"
+    }
+
     fun refreshEibi() {
         _eibiLoading.value = true
         viewModelScope.launch(Dispatchers.IO) {
@@ -1534,7 +1544,7 @@ class RadioViewModel(context: Context) : ViewModel() {
                         withContextMain("EiBi недоступен (HTTP $code) — проверьте интернет/VPN")
                     }
                 },
-                onFailure = { e -> withContextMain("EiBi недоступен: ${e.message}. Проверьте интернет/VPN") }
+                onFailure = { e -> withContextMain("EiBi недоступен: ${netErrMsg(e)}") }
             )
             _eibiLoading.value = false
         }
@@ -1555,7 +1565,7 @@ class RadioViewModel(context: Context) : ViewModel() {
                         withContextMain("Каталог WebSDR недоступен (HTTP $code)")
                     }
                 },
-                onFailure = { e -> withContextMain("Каталог недоступен: ${e.message}. Проверьте интернет") }
+                onFailure = { e -> withContextMain("Каталог недоступен: ${netErrMsg(e)}") }
             )
             _sdrLoading.value = false
         }

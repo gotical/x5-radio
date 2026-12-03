@@ -9,6 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.rybinsklab.x5radio.AppSettings
 
@@ -40,12 +41,27 @@ private val RyblabShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** Акцентный цвет режима приёмника: FM синий, AM неон, SSB янтарный. */
+/** Акцентный цвет режима приёмника: FM синий, AM неон, SSB янтарный (для тёмного фона/hero). */
 fun modeColor(mode: String?): Color = when (mode) {
     "FM" -> RyblabBlue
     "AM" -> RyblabNeon
     "LSB", "USB" -> RyblabAmber
     else -> RyblabNeon
+}
+
+/**
+ * Акцент режима, читаемый в ТЕКУЩЕЙ теме: неон и яркий синий на белом
+ * разваливаются, поэтому в светлой теме — приглушённые варианты.
+ */
+@Composable
+fun modeAccent(mode: String?): Color {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    return if (dark) modeColor(mode) else when (mode) {
+        "FM" -> Color(0xFF3B62E0)
+        "AM" -> Color(0xFF00A85C)
+        "LSB", "USB" -> Color(0xFFD97706)
+        else -> Color(0xFF00A85C)
+    }
 }
 
 private val DarkScheme = darkColorScheme(

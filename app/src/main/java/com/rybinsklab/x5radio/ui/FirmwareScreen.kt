@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -162,7 +163,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Memory, null, tint = RyblabNeon, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.Memory, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -178,7 +179,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
-                        color = if (currentFw != null && currentFw > 0) RyblabNeon
+                        color = if (currentFw != null && currentFw > 0) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -194,7 +195,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Bolt, null, tint = RyblabAmber, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Bolt, null, tint = RyblabAmber, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             (usbBusy ?: busy ?: "Прошивка…"),
@@ -228,7 +229,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                     label = { Text("все") }
                 )
                 IconButton(onClick = { vm.loadReleases() }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
                 }
             }
         )
@@ -258,7 +259,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             "Доступно обновление  v${curVer / 100}.${"%02d".format(curVer % 100)}  →  ${latest.tagName}",
-                            fontWeight = FontWeight.Bold, color = RyblabNeon
+                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
                         )
                         Button(
                             onClick = { vm.downloadFirmware(updAsset.url, updAsset.name) },
@@ -267,7 +268,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Icon(Icons.Default.Download, null, Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Скачать ${updAsset.name}", maxLines = 1)
                         }
@@ -277,7 +278,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         } else if (latest != null && curVer >= latestVer && curVer > 0) {
             Text(
                 "✓ Установлена актуальная прошивка (v${curVer / 100}.${"%02d".format(curVer % 100)})",
-                style = MaterialTheme.typography.labelMedium, color = RyblabNeon
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary
             )
         }
 
@@ -285,7 +286,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             Card(shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Download, null, tint = RyblabBlue, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Download, null, tint = RyblabBlue, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(dlBusy!!, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     }
@@ -314,7 +315,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         Text(
                             r.tagName,
                             fontFamily = FontFamily.Monospace,
-                            color = RyblabNeon, fontWeight = FontWeight.Bold
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.width(8.dp))
                         when {
@@ -340,8 +341,8 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             }
                             if (vm.savedFwExists(a.name)) {
                                 Icon(
-                                    Icons.Default.CheckCircle, "уже скачана",
-                                    tint = RyblabNeon, modifier = Modifier.size(20.dp)
+                                    Icons.Rounded.CheckCircle, "уже скачана",
+                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
                                 )
                             } else {
                                 Button(
@@ -352,7 +353,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                     contentPadding = PaddingValues(horizontal = 14.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
-                                    Icon(Icons.Default.Download, null, Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Download, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text("Скачать", maxLines = 1)
                                 }
@@ -389,7 +390,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Description, null, tint = RyblabBlue, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Description, null, tint = RyblabBlue, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(
                             f.name,
@@ -404,7 +405,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         IconButton(onClick = { vm.deleteSavedFw(f) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Delete, "Удалить", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Delete, "Удалить", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -415,7 +416,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Icon(Icons.Default.Usb, null, Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Usb, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("По USB", maxLines = 1)
                         }
@@ -425,7 +426,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             modifier = Modifier.weight(1f).height(42.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Default.Wifi, null, Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Wifi, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("По WiFi", maxLines = 1)
                         }
@@ -439,7 +440,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().height(44.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Icon(Icons.Default.FileOpen, null, Modifier.size(16.dp))
+            Icon(Icons.Rounded.FileOpen, null, Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
             Text("Добавить свой .bin в библиотеку", maxLines = 1)
         }
@@ -451,7 +452,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Wifi, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Wifi, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Параметры WiFi-OTA", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }
@@ -483,7 +484,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         Spacer(Modifier.width(8.dp))
                         Text("Ищу в сети…", maxLines = 1)
                     } else {
-                        Icon(Icons.Default.Radar, null, Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Radar, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Найти приёмник в сети", maxLines = 1)
                     }
@@ -495,7 +496,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                 selected = ip == h.ip,
                                 onClick = { ip = h.ip },
                                 label = { Text(h.ip) },
-                                leadingIcon = { Icon(Icons.Default.Check, null, Modifier.size(14.dp)) }
+                                leadingIcon = { Icon(Icons.Rounded.Check, null, Modifier.size(14.dp)) }
                             )
                         }
                     }
@@ -527,12 +528,12 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .clickable { showGuide = !showGuide }
                 ) {
-                    Icon(Icons.Default.HelpOutline, null, tint = RyblabBlue, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.HelpOutline, null, tint = RyblabBlue, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Как прошить приёмник — инструкция", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     Icon(
-                        if (showGuide) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        if (showGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         null, tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -611,7 +612,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                Icons.Default.Usb, null, Modifier.size(18.dp),
+                                Icons.Rounded.Usb, null, Modifier.size(18.dp),
                                 tint = if (method == "usb") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.width(6.dp))
@@ -631,7 +632,7 @@ fun FirmwareScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                Icons.Default.Wifi, null, Modifier.size(18.dp),
+                                Icons.Rounded.Wifi, null, Modifier.size(18.dp),
                                 tint = if (method == "wifi") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.width(6.dp))

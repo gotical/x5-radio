@@ -59,7 +59,15 @@ fun BandRibbon(
     else MaterialTheme.colorScheme.onSurfaceVariant
     val inkColor = if (onHero) Color.White else MaterialTheme.colorScheme.onSurface
 
-    val accent = modeColor(mode)
+    val accent = if (onHero) modeColor(mode) else modeAccent(mode)
+    // палитру сегментов считаем ЗАРАНЕЕ: modeAccent composable-ный,
+    // внутри Canvas его вызывать нельзя
+    val segAm = if (onHero) modeColor("AM") else modeAccent("AM")
+    val segFm = if (onHero) modeColor("FM") else modeAccent("FM")
+    val segSsb = if (onHero) modeColor("LSB") else modeAccent("LSB")
+    val segColorFor = { m: String ->
+        when (m) { "FM" -> segFm; "AM" -> segAm; else -> segSsb }
+    }
     val markerX by animateFloatAsState(
         targetValue = fToX(freqHz.toFloat()),
         animationSpec = tween(280),
@@ -78,7 +86,9 @@ fun BandRibbon(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { pos ->
-                        val hz = xToHz(pos.x.coerceIn(0f, size.width.toFloat()), size.width.toFloat())
+                        val hz = snapToBand(
+                            xToHz(pos.x.coerceIn(0f, size.width.toFloat()), size.width.toFloat())
+                        )
                         Haptics.tick(ctx)
                         onHz(hz)
                     }
@@ -94,7 +104,7 @@ fun BandRibbon(
                         dragHz?.let {
                             if (abs(it - freqHz) > 500) {
                                 Haptics.tick(ctx)
-                                onHz(it)
+                                onHz(snapToBand(it))
                             }
                         }
                         dragHz = null
@@ -137,7 +147,7 @@ fun BandRibbon(
             val x2 = fToX(b.maxHz.toFloat()) * w
             if (x2 - x1 < 1.5f) continue
             val isCurrent = shownHz >= b.minHz && shownHz <= b.maxHz
-            val base = modeColor(b.defaultMode)
+            val base = segColorFor(b.defaultMode)
             // на градиенте осветляем цвет сегмента, иначе синий тонет в синем
             val fill = if (onHero) lerpColor(base, Color.White, 0.45f) else base
             drawRoundRect(
@@ -146,8 +156,8 @@ fun BandRibbon(
                 size = Size(x2 - x1, trackH),
                 cornerRadius = CornerRadius(4.dp.toPx())
             )
-            // подпись диапазона, если влезает
-            if (x2 - x1 > 34.dp.toPx()) {
+            // подпись диапазона, если влезает (текст уже самого сегмента не рисуем)
+            if (x2 - x1 > 44.dp.toPx()) {
                 drawText(
                     textMeasurer = textMeasurer,
                     text = if (Bands.bandsByName(b.name).size > 1) "${b.name} ${b.defaultMode.take(1)}" else b.name,
@@ -171,7 +181,7 @@ fun BandRibbon(
                 textMeasurer = textMeasurer,
                 text = if (t >= 1_000_000) label else "0.$label",
                 topLeft = Offset(
-                    (x - 8.dp.toPx()).coerceAtLeast(0f),
+                    (x - 8.dp.toPx()).coerceIn(0f, w - 18.dp.toPx()),
                     trackBottom + 5.dp.toPx()
                 ),
                 style = TextStyle(fontSize = 8.sp, color = labelColor)
@@ -192,6 +202,17 @@ fun BandRibbon(
             center = Offset(mx, trackTop)
         )
     }
+}
+
+
+/** Частота вне всех диапазонов (зазор 30–64 МГц) → край ближайшего диапазона. */
+private fun snapToBand(hz: Long): Long {
+    if (Bands.bandFor(hz, null) != null) return hz
+    val nearest = Bands.bands.filter { it.name != "ALL" }.minByOrNull { b ->
+        minOf(kotlin.math.abs(b.minHz - hz), kotlin.math.abs(b.maxHz - hz))
+    } ?: return hz
+    return if (kotlin.math.abs(nearest.minHz - hz) < kotlin.math.abs(nearest.maxHz - hz))
+        nearest.minHz else nearest.maxHz
 }
 
 // лог-шкала 0.15–108 МГц

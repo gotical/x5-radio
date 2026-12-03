@@ -21,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Memory
@@ -82,7 +84,7 @@ fun RadioApp(vm: RadioViewModel) {
                         .size(10.dp)
                         .background(
                             color = when {
-                                connected -> RyblabNeon
+                                connected -> MaterialTheme.colorScheme.primary
                                 state == LinkState.CONNECTING || state == LinkState.SCANNING -> RyblabAmber
                                 else -> Color(0xFF5A6B8C)
                             },
@@ -107,7 +109,7 @@ fun RadioApp(vm: RadioViewModel) {
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { showSettings = true }) {
                     Icon(
-                        Icons.Default.Settings,
+                        Icons.Rounded.Settings,
                         contentDescription = "Настройки",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -120,25 +122,33 @@ fun RadioApp(vm: RadioViewModel) {
         bottomBar = {
             if (connected) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    // (подпись, залитая иконка для активной, контурная для покоя)
                     val tabs = listOf(
-                        "Радио" to Icons.Default.Radio,
-                        "Эфир" to Icons.Default.Public,
-                        "Слоты" to Icons.Default.SdStorage,
-                        "Пресет" to Icons.Default.Bookmarks,
-                        "Журнал" to Icons.Default.Timeline,
-                        "Онлайн" to Icons.Default.Public,
-                        "Прош" to Icons.Default.SystemUpdateAlt,
-                        "ИИ" to Icons.Default.AutoAwesome,
+                        Triple("Радио", Icons.Rounded.Radio, Icons.Outlined.Radio),
+                        Triple("Эфир", Icons.Rounded.Podcasts, Icons.Outlined.Podcasts),
+                        Triple("Слоты", Icons.Rounded.SdStorage, Icons.Outlined.SdStorage),
+                        Triple("Пресет", Icons.Rounded.Bookmark, Icons.Outlined.BookmarkBorder),
+                        Triple("Журнал", Icons.Rounded.History, Icons.Outlined.History),
+                        Triple("Онлайн", Icons.Rounded.Groups, Icons.Outlined.Groups),
+                        Triple("Прош", Icons.Rounded.Download, Icons.Outlined.Download),
+                        Triple("ИИ", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
                     )
                     tabs.forEachIndexed { i, item ->
                         NavigationBarItem(
                             selected = tab == i,
                             onClick = { tab = i },
-                            icon = { Icon(item.second, contentDescription = item.first) },
-                            label = { Text(item.first, maxLines = 1) },
+                            // 2026-стиль: покой — контур, активная — залитая
+                            // dock без подписей: иконка сама всё говорит
+                            icon = {
+                                Icon(
+                                    if (tab == i) item.second else item.third,
+                                    contentDescription = item.first,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = RyblabNeon,
-                                selectedTextColor = RyblabNeon,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.surfaceVariant
                             )
                         )
@@ -211,7 +221,7 @@ fun ScannerScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Search, contentDescription = null)
+                    Icon(Icons.Rounded.Search, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(if (state == LinkState.SCANNING) "Остановить поиск" else "Искать по Bluetooth")
                 }
@@ -225,7 +235,7 @@ fun ScannerScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                     onClick = { vm.connectUsbRadio() },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Usb, contentDescription = null)
+                    Icon(Icons.Rounded.Usb, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Подключить по USB-кабелем")
                 }
@@ -268,7 +278,7 @@ fun DeviceRow(d: FoundDevice, onClick: () -> Unit) {
             .clickable(onClick = onClick)
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Radio, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Rounded.Radio, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(d.name, fontWeight = FontWeight.SemiBold)
@@ -325,13 +335,13 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 
         // быстрые действия
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTile(Icons.Default.Undo, "Назад", Modifier.weight(1f), tint = TintBlue) {
+            ActionTile(Icons.Rounded.Undo, "Назад", Modifier.weight(1f), tint = TintBlue) {
                 vm.undoFrequency()
             }
-            ActionTile(Icons.Default.Favorite, "Находка", Modifier.weight(1f), tint = TintPink) {
+            ActionTile(Icons.Rounded.Favorite, "Находка", Modifier.weight(1f), tint = TintPink) {
                 showFind = true
             }
-            ActionTile(Icons.Default.Bolt, "Авто-BFO", Modifier.weight(1f), tint = TintAmber) {
+            ActionTile(Icons.Rounded.Bolt, "Авто-BFO", Modifier.weight(1f), tint = TintAmber) {
                 vm.autoBfo()
             }
         }
@@ -339,32 +349,32 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         // сетка управления
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ControlButton(
-                "Диапазон", Icons.Default.ChevronLeft, { vm.bandDown() },
-                Icons.Default.ChevronRight, { vm.bandUp() }, Modifier.weight(1f)
+                "Диапазон", Icons.Rounded.ChevronLeft, { vm.bandDown() },
+                Icons.Rounded.ChevronRight, { vm.bandUp() }, Modifier.weight(1f)
             )
             ControlButton(
-                "Режим", Icons.Default.ChevronLeft, { vm.modePrev() },
-                Icons.Default.ChevronRight, { vm.modeNext() }, Modifier.weight(1f)
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ControlButton(
-                "Шаг", Icons.Default.ChevronLeft, { vm.stepDown() },
-                Icons.Default.ChevronRight, { vm.stepUp() }, Modifier.weight(1f)
-            )
-            ControlButton(
-                "Полоса", Icons.Default.ChevronLeft, { vm.bwDown() },
-                Icons.Default.ChevronRight, { vm.bwUp() }, Modifier.weight(1f)
+                "Режим", Icons.Rounded.ChevronLeft, { vm.modePrev() },
+                Icons.Rounded.ChevronRight, { vm.modeNext() }, Modifier.weight(1f)
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ControlButton(
-                "AGC", Icons.Default.ChevronLeft, { vm.agcDown() },
-                Icons.Default.ChevronRight, { vm.agcUp() }, Modifier.weight(1f)
+                "Шаг", Icons.Rounded.ChevronLeft, { vm.stepDown() },
+                Icons.Rounded.ChevronRight, { vm.stepUp() }, Modifier.weight(1f)
             )
             ControlButton(
-                "Подсветка", Icons.Default.BrightnessLow, { vm.backlightDown() },
-                Icons.Default.BrightnessHigh, { vm.backlightUp() }, Modifier.weight(1f)
+                "Полоса", Icons.Rounded.ChevronLeft, { vm.bwDown() },
+                Icons.Rounded.ChevronRight, { vm.bwUp() }, Modifier.weight(1f)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ControlButton(
+                "AGC", Icons.Rounded.ChevronLeft, { vm.agcDown() },
+                Icons.Rounded.ChevronRight, { vm.agcUp() }, Modifier.weight(1f)
+            )
+            ControlButton(
+                "Подсветка", Icons.Rounded.BrightnessLow, { vm.backlightDown() },
+                Icons.Rounded.BrightnessHigh, { vm.backlightUp() }, Modifier.weight(1f)
             )
         }
 
@@ -376,8 +386,8 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             ActionTile(Icons.Outlined.Memory, "Память", Modifier.weight(1f), tint = TintBlue) {
                 vm.refreshMemories(); showMemories = true
             }
-            ActionTile(Icons.Default.Save, "В слот", Modifier.weight(1f), tint = TintGreen) { showSaveSlot = true }
-            ActionTile(Icons.Default.Info, "Инфо", Modifier.weight(1f), tint = TintViolet) { showAbout = true }
+            ActionTile(Icons.Rounded.Save, "В слот", Modifier.weight(1f), tint = TintGreen) { showSaveSlot = true }
+            ActionTile(Icons.Rounded.Info, "Инфо", Modifier.weight(1f), tint = TintViolet) { showAbout = true }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -420,7 +430,7 @@ fun BatteryChip(voltage: Double, percent: Int = -1, onHero: Boolean = false) {
     val pct: Float = if (percent >= 0) percent / 100f
     else ((voltage - 3.0) / (4.2 - 3.0)).coerceIn(0.0, 1.0).toFloat()
     val color = when {
-        pct > 0.5f -> RyblabNeon
+        pct > 0.5f -> if (onHero) RyblabNeon else MaterialTheme.colorScheme.primary
         pct > 0.2f -> RyblabAmber
         else -> MaterialTheme.colorScheme.error
     }
@@ -434,7 +444,7 @@ fun BatteryChip(voltage: Double, percent: Int = -1, onHero: Boolean = false) {
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Icon(
-            Icons.Default.BatteryFull, contentDescription = null, tint = color,
+            Icons.Rounded.BatteryFull, contentDescription = null, tint = color,
             modifier = Modifier.size(14.dp)
         )
         Spacer(Modifier.width(4.dp))
@@ -599,8 +609,8 @@ fun FrequencyCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    TuningButton(Icons.Default.Remove, onDown, Modifier.weight(1f), onHero = true)
-                    TuningButton(Icons.Default.Add, onUp, Modifier.weight(1f), onHero = true)
+                    TuningButton(Icons.Rounded.Remove, onDown, Modifier.weight(1f), onHero = true)
+                    TuningButton(Icons.Rounded.Add, onUp, Modifier.weight(1f), onHero = true)
                 }
             }
         }
@@ -626,7 +636,7 @@ fun SMeter(rssi: Int, onHero: Boolean = false) {
                 .background(
                     Brush.horizontalGradient(
                         if (onHero) listOf(Color.White, Color.White.copy(alpha = 0.7f))
-                        else listOf(RyblabBlue, RyblabNeon)
+                        else listOf(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.primary)
                     ),
                     RoundedCornerShape(4.dp)
                 )
@@ -644,7 +654,7 @@ fun ActionTile(
     onClick: () -> Unit
 ) {
     val ctx = LocalContext.current
-    val accent = tint ?: RyblabNeon
+    val accent = tint ?: MaterialTheme.colorScheme.primary
     Surface(
         onClick = { Haptics.tick(ctx); onClick() },
         shape = RoundedCornerShape(16.dp),
@@ -706,7 +716,7 @@ fun TuningButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = if (onHero) Color.White.copy(alpha = 0.20f)
             else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (onHero) Color.White else RyblabNeon
+            contentColor = if (onHero) Color.White else MaterialTheme.colorScheme.primary
         )
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp))
@@ -780,7 +790,7 @@ fun VolumeCard(shownVolume: Int, realVolume: Int, onVolume: (Int) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Default.VolumeDown, contentDescription = null,
+                Icons.Rounded.VolumeDown, contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
             Slider(
@@ -795,13 +805,13 @@ fun VolumeCard(shownVolume: Int, realVolume: Int, onVolume: (Int) -> Unit) {
                     .weight(1f)
                     .padding(horizontal = 8.dp),
                 colors = SliderDefaults.colors(
-                    thumbColor = RyblabNeon,
-                    activeTrackColor = RyblabNeon,
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
                     inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
             Icon(
-                Icons.Default.VolumeUp, contentDescription = null,
+                Icons.Rounded.VolumeUp, contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(
@@ -863,7 +873,7 @@ fun MemoriesDialog(
                                     )
                                 }
                                 Icon(
-                                    Icons.Default.PlayArrow, contentDescription = "Перейти",
+                                    Icons.Rounded.PlayArrow, contentDescription = "Перейти",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -943,7 +953,7 @@ fun SaveSlotDialog(onOk: (Int, String) -> Unit, onDismiss: () -> Unit) {
                     Text("Слот:")
                     Spacer(Modifier.width(10.dp))
                     FilledTonalIconButton(onClick = { if (idx > 1) idx-- }) {
-                        Icon(Icons.Default.Remove, contentDescription = null)
+                        Icon(Icons.Rounded.Remove, contentDescription = null)
                     }
                     Text(
                         "%02d".format(idx),
@@ -952,7 +962,7 @@ fun SaveSlotDialog(onOk: (Int, String) -> Unit, onDismiss: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 12.dp)
                     )
                     FilledTonalIconButton(onClick = { if (idx < 99) idx++ }) {
-                        Icon(Icons.Default.Add, contentDescription = null)
+                        Icon(Icons.Rounded.Add, contentDescription = null)
                     }
                 }
                 OutlinedTextField(
@@ -990,11 +1000,11 @@ fun QuickMenuDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                 )
                 HorizontalDivider()
                 TextButton(onClick = { vm.calUp(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Rounded.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
                     Text("Калибровка BFO +10 Гц")
                 }
                 TextButton(onClick = { vm.calDown(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.Remove, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Rounded.Remove, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
                     Text("Калибровка BFO −10 Гц")
                 }
                 TextButton(
@@ -1002,11 +1012,11 @@ fun QuickMenuDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                     enabled = !bfoBusy,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.AutoFixHigh, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Rounded.AutoFixHigh, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
                     Text(if (bfoBusy) "Ищу BFO…" else "Авто-BFO (перебор калибровки)")
                 }
                 TextButton(onClick = { vm.click(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.TouchApp, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Rounded.TouchApp, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
                     Text("Клик энкодера приёмника")
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -1024,11 +1034,11 @@ fun QuickMenuDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                     }
                 }
                 TextButton(onClick = { vm.sleep(true); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.Bedtime, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Rounded.Bedtime, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
                     Text("Усыпить приёмник")
                 }
                 TextButton(onClick = { vm.sleep(true); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.Bedtime, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Rounded.Bedtime, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
                     Text("Усыпить приёмник")
                 }
             }

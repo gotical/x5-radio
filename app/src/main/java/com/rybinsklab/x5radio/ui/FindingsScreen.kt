@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,7 +51,7 @@ fun FindSignalDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Default.Favorite, contentDescription = null,
+                    Icons.Rounded.Favorite, contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(22.dp)
                 )
@@ -64,7 +65,7 @@ fun FindSignalDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                     "${dm.freqHz / 1000} кГц · ${dm.mode} · ${dm.band}",
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = FontFamily.Monospace,
-                    color = RyblabNeon,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     "Записать в память приёмника и/или опубликовать в общий дневник находок.",
@@ -82,7 +83,7 @@ fun FindSignalDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                         onClick = { if (slot > 1) slot-- },
                         enabled = !busy,
                         modifier = Modifier.size(34.dp)
-                    ) { Icon(Icons.Default.Remove, null, Modifier.size(16.dp)) }
+                    ) { Icon(Icons.Rounded.Remove, null, Modifier.size(16.dp)) }
                     Text(
                         "%02d".format(slot),
                         fontFamily = FontFamily.Monospace,
@@ -93,7 +94,7 @@ fun FindSignalDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                         onClick = { if (slot < 99) slot++ },
                         enabled = !busy,
                         modifier = Modifier.size(34.dp)
-                    ) { Icon(Icons.Default.Add, null, Modifier.size(16.dp)) }
+                    ) { Icon(Icons.Rounded.Add, null, Modifier.size(16.dp)) }
                 }
 
                 // публикация
@@ -123,7 +124,7 @@ fun FindSignalDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                 }
 
                 status?.let {
-                    Text(it, style = MaterialTheme.typography.labelMedium, color = RyblabNeon)
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         },
@@ -174,7 +175,7 @@ fun OnlineJournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
     ) {
         Card(shape = RoundedCornerShape(20.dp)) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Public, null, tint = RyblabNeon, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.Public, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -191,7 +192,7 @@ fun OnlineJournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                 }
                 IconButton(onClick = { vm.refreshOnlineFindings() }, enabled = !loading) {
                     if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.Refresh, "Обновить")
+                    else Icon(Icons.Rounded.Refresh, "Обновить")
                 }
             }
         }
@@ -214,7 +215,7 @@ fun OnlineJournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             Text(
                                 "${f.freq_khz}",
                                 fontFamily = FontFamily.Monospace,
-                                color = RyblabNeon,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
                                 modifier = Modifier
@@ -251,7 +252,7 @@ fun OnlineJournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Default.Place, null, Modifier.size(14.dp))
+                                        Icon(Icons.Rounded.Place, null, Modifier.size(14.dp))
                                     }
                                 )
                             }
@@ -262,7 +263,7 @@ fun OnlineJournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                     Text("Настроить", style = MaterialTheme.typography.labelSmall)
                                 },
                                 leadingIcon = {
-                                    Icon(Icons.Default.Radio, null, Modifier.size(14.dp))
+                                    Icon(Icons.Rounded.Radio, null, Modifier.size(14.dp))
                                 }
                             )
                             AssistChip(
@@ -271,7 +272,7 @@ fun OnlineJournalScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                     Text("В слот", style = MaterialTheme.typography.labelSmall)
                                 },
                                 leadingIcon = {
-                                    Icon(Icons.Default.SdStorage, null, Modifier.size(14.dp))
+                                    Icon(Icons.Rounded.SdStorage, null, Modifier.size(14.dp))
                                 }
                             )
                         }

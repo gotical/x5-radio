@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -73,11 +74,11 @@ fun MemoryScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionTile(Icons.Default.Refresh, "Считать", Modifier.weight(1f), tint = TintBlue) { vm.refreshMemories() }
-            ActionTile(Icons.Default.FileDownload, "Бэкап", Modifier.weight(1f), tint = TintGreen) {
+            ActionTile(Icons.Rounded.Refresh, "Считать", Modifier.weight(1f), tint = TintBlue) { vm.refreshMemories() }
+            ActionTile(Icons.Rounded.FileDownload, "Бэкап", Modifier.weight(1f), tint = TintGreen) {
                 exportLauncher.launch("ryblab-radio-slots.json")
             }
-            ActionTile(Icons.Default.FileUpload, "Восстановить", Modifier.weight(1f), tint = TintAmber) {
+            ActionTile(Icons.Rounded.FileUpload, "Восстановить", Modifier.weight(1f), tint = TintAmber) {
                 importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
             }
         }
@@ -121,7 +122,7 @@ fun MemoryScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
         ) {
-            Icon(Icons.Default.Save, null, Modifier.size(18.dp))
+            Icon(Icons.Rounded.Save, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Записать текущую настройку", maxLines = 1)
         }
@@ -156,7 +157,7 @@ fun SlotCard(s: Protocol.MemorySlot, onGo: () -> Unit, onEdit: () -> Unit, onDel
             Text(
                 "%02d".format(s.index),
                 fontFamily = FontFamily.Monospace,
-                color = RyblabNeon, fontWeight = FontWeight.Bold, fontSize = 15.sp
+                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f).clickable(onClick = onGo)) {
@@ -171,13 +172,13 @@ fun SlotCard(s: Protocol.MemorySlot, onGo: () -> Unit, onEdit: () -> Unit, onDel
                 )
             }
             IconButton(onClick = onGo, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.PlayArrow, "Перейти", tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.PlayArrow, "Перейти", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.Edit, "Править", modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Edit, "Править", modifier = Modifier.size(16.dp))
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.Delete, "Удалить", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Delete, "Удалить", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
             }
         }
     }

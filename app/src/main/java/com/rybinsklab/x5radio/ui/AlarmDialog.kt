@@ -2,6 +2,7 @@ package com.rybinsklab.x5radio.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,7 +23,7 @@ fun AlarmDialog(entry: Eibi.Entry, onOk: () -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Alarm, null, tint = MaterialTheme.colorScheme.tertiary)
+                Icon(Icons.Rounded.Alarm, null, tint = MaterialTheme.colorScheme.tertiary)
                 Spacer(Modifier.width(8.dp))
                 Text("Будильник")
             }
@@ -38,7 +39,7 @@ fun AlarmDialog(entry: Eibi.Entry, onOk: () -> Unit, onDismiss: () -> Unit) {
                     "${entry.freqKhz} кГц · ${entry.mode} · ${Eibi.countryName(entry.country)}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontFamily = FontFamily.Monospace,
-                    color = RyblabNeon
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     "В эфире: ${entry.onText()} UTC" +

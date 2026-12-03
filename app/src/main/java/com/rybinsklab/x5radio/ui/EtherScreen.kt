@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,25 +40,25 @@ fun EtherScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                 selected = section == 0,
                 onClick = { section = 0 },
                 label = { Text("Сейчас") },
-                leadingIcon = { if (section == 0) Icon(Icons.Default.Schedule, null, Modifier.size(16.dp)) }
+                leadingIcon = { if (section == 0) Icon(Icons.Rounded.Schedule, null, Modifier.size(16.dp)) }
             )
             FilterChip(
                 selected = section == 1,
                 onClick = { section = 1 },
                 label = { Text("Сканер") },
-                leadingIcon = { if (section == 1) Icon(Icons.Default.GraphicEq, null, Modifier.size(16.dp)) }
+                leadingIcon = { if (section == 1) Icon(Icons.Rounded.GraphicEq, null, Modifier.size(16.dp)) }
             )
             FilterChip(
                 selected = section == 2,
                 onClick = { section = 2 },
                 label = { Text("SDR") },
-                leadingIcon = { if (section == 2) Icon(Icons.Default.Place, null, Modifier.size(16.dp)) }
+                leadingIcon = { if (section == 2) Icon(Icons.Rounded.Place, null, Modifier.size(16.dp)) }
             )
             FilterChip(
                 selected = section == 3,
                 onClick = { section = 3 },
                 label = { Text("Каталоги") },
-                leadingIcon = { if (section == 3) Icon(Icons.Default.MenuBook, null, Modifier.size(16.dp)) }
+                leadingIcon = { if (section == 3) Icon(Icons.Rounded.MenuBook, null, Modifier.size(16.dp)) }
             )
         }
         when (section) {
@@ -122,7 +123,7 @@ fun OnAirSection(vm: RadioViewModel) {
             Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Insights, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Insights, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "Анализ эфира · UTC $utcTime · МСК $mskTime",
@@ -137,7 +138,7 @@ fun OnAirSection(vm: RadioViewModel) {
                         )
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { vm.refreshGpsLocation() }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Icon(Icons.Default.GpsFixed, null, Modifier.size(14.dp))
+                            Icon(Icons.Rounded.GpsFixed, null, Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("GPS")
                         }
@@ -160,7 +161,7 @@ fun OnAirSection(vm: RadioViewModel) {
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { vm.refreshEibi() }, enabled = !loading) {
                     if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
+                    else Icon(Icons.Rounded.Refresh, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(if (eibi.isEmpty()) "Загрузить EiBi" else "Обновить")
                 }
@@ -244,7 +245,7 @@ fun StationRow(e: Eibi.Entry, distKm: Int, onClick: () -> Unit, onAdd: () -> Uni
             Text(
                 "${e.freqKhz}",
                 fontFamily = FontFamily.Monospace,
-                color = RyblabNeon,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
@@ -280,15 +281,15 @@ fun StationRow(e: Eibi.Entry, distKm: Int, onClick: () -> Unit, onAdd: () -> Uni
             }
             IconButton(onClick = onAlarm, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    Icons.Default.Alarm, "Будильник",
+                    Icons.Rounded.Alarm, "Будильник",
                     tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp)
                 )
             }
             IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.PlayArrow, "Перейти", tint = RyblabNeon, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.PlayArrow, "Перейти", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
             IconButton(onClick = onAdd, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.AddCircleOutline, "В слот", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.AddCircleOutline, "В слот", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -316,7 +317,7 @@ fun AddSlotDialog(
                     Text("Слот:")
                     Spacer(Modifier.width(10.dp))
                     FilledTonalIconButton(onClick = { if (idx > 1) idx-- }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Default.Remove, null, Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Remove, null, Modifier.size(16.dp))
                     }
                     Text(
                         "%02d".format(idx),
@@ -325,7 +326,7 @@ fun AddSlotDialog(
                         modifier = Modifier.padding(horizontal = 10.dp)
                     )
                     FilledTonalIconButton(onClick = { if (idx < 90) idx++ }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Default.Add, null, Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Add, null, Modifier.size(16.dp))
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -405,7 +406,7 @@ fun ScannerSection(vm: RadioViewModel) {
                     onClick = { showBands = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Radio, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Radio, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         if (bandName.isBlank()) "Выбрать диапазон"
@@ -419,7 +420,7 @@ fun ScannerSection(vm: RadioViewModel) {
                         }
                     )
                     Spacer(Modifier.weight(1f))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                    Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
                 }
 
                 // выбор режима
@@ -457,7 +458,7 @@ fun ScannerSection(vm: RadioViewModel) {
                         onValueChange = { vm.scanThreshold.value = 10 + (it * 60).toInt() },
                         valueRange = 0f..1f,
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(28.dp),
-                        colors = SliderDefaults.colors(thumbColor = RyblabNeon, activeTrackColor = RyblabNeon)
+                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                     )
                     Text("$threshold", fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.labelMedium)
@@ -490,14 +491,14 @@ fun ScannerSection(vm: RadioViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Icon(if (scanning) Icons.Default.Stop else Icons.Default.PlayArrow, null)
+                    Icon(if (scanning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
                     Text(if (scanning) "Стоп" else "Скан")
                 }
                 if (scanning) {
                     LinearProgressIndicator(
                         progress = { progress / 100f },
-                        modifier = Modifier.fillMaxWidth(), color = RyblabNeon
+                        modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -521,7 +522,7 @@ fun ScannerSection(vm: RadioViewModel) {
                         Text(
                             "${p.freqKhz}",
                             fontFamily = FontFamily.Monospace,
-                            color = RyblabNeon, fontWeight = FontWeight.Bold, fontSize = 16.sp
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 16.sp
                         )
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
@@ -599,7 +600,7 @@ fun BandPickerDialog(
                                     if (Bands.bandsByName(b.name).size > 1) "${b.name} ${b.defaultMode}"
                                     else b.name,
                                     fontFamily = FontFamily.Monospace,
-                                    color = RyblabNeon,
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.width(76.dp)
                                 )
@@ -617,7 +618,7 @@ fun BandPickerDialog(
                                     )
                                 }
                                 if (isSel) {
-                                    Icon(Icons.Default.Check, null, tint = RyblabNeon)
+                                    Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
@@ -638,7 +639,7 @@ fun SignalBar(rssi: Int) {
     ) {
         Box(
             Modifier.fillMaxWidth(level).height(6.dp)
-                .background(RyblabNeon, RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp))
         )
     }
 }
@@ -666,7 +667,7 @@ fun SdrSection(vm: RadioViewModel) {
                 )
                 Button(onClick = { vm.refreshSdr() }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
                     if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
+                    else Icon(Icons.Rounded.Refresh, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(if (sdr.isEmpty()) "Загрузить каталог" else "Обновить")
                 }
@@ -698,7 +699,7 @@ fun SdrSection(vm: RadioViewModel) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
                             )
                         }
-                        Text("▶ ${s.users}", style = MaterialTheme.typography.labelSmall, color = RyblabNeon)
+                        Text("▶ ${s.users}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -730,7 +731,7 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxWidth().clickable { openGroup = g.id }
                     ) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.MenuBook, null, tint = RyblabNeon, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.MenuBook, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(g.title, fontWeight = FontWeight.SemiBold)
@@ -738,7 +739,7 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.Default.ChevronRight, null)
+                            Icon(Icons.Rounded.ChevronRight, null)
                         }
                     }
                 }
@@ -746,7 +747,7 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { openGroup = null }) {
-                    Icon(Icons.Default.ArrowBack, null, Modifier.size(16.dp))
+                    Icon(Icons.Rounded.ArrowBack, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("Каталоги")
                 }
@@ -767,7 +768,7 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
                             Text(
                                 "${item.freqKhz}",
                                 fontFamily = FontFamily.Monospace,
-                                color = RyblabNeon, fontWeight = FontWeight.Bold, fontSize = 16.sp
+                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 16.sp
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
@@ -780,13 +781,13 @@ fun CatalogSection(vm: RadioViewModel, modifier: Modifier = Modifier) {
                                 onClick = { vm.goToKhz(item.freqKhz) },
                                 modifier = Modifier.size(36.dp)
                             ) {
-                                Icon(Icons.Default.PlayArrow, "Перейти", tint = RyblabNeon, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.PlayArrow, "Перейти", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             }
                             IconButton(
                                 onClick = { addItem = item },
                                 modifier = Modifier.size(36.dp)
                             ) {
-                                Icon(Icons.Default.AddCircleOutline, "В слот",
+                                Icon(Icons.Rounded.AddCircleOutline, "В слот",
                                     tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
                             }
                         }
@@ -830,7 +831,7 @@ fun SmartCard(vm: RadioViewModel) {
     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AutoAwesome, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Что слушать сейчас",
@@ -851,7 +852,7 @@ fun SmartCard(vm: RadioViewModel) {
             }
 
             for (rec in recs) {
-                val accent = modeColor(rec.mode)
+                val accent = modeAccent(rec.mode)
                 Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

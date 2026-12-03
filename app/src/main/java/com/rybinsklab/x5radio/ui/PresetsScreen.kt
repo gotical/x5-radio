@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -88,18 +89,18 @@ fun PresetsScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionTile(Icons.Default.Add, "Добавить", Modifier.weight(1f), tint = TintGreen) { adding = true }
-            ActionTile(Icons.Default.QrCode2, "QR", Modifier.weight(1f), tint = TintBlue) {
+            ActionTile(Icons.Rounded.Add, "Добавить", Modifier.weight(1f), tint = TintGreen) { adding = true }
+            ActionTile(Icons.Rounded.QrCode2, "QR", Modifier.weight(1f), tint = TintBlue) {
                 qrData = vm.exportPresetsText()
             }
-            ActionTile(Icons.Default.CloudSync, "Облако", Modifier.weight(1f), tint = TintViolet) {
+            ActionTile(Icons.Rounded.CloudSync, "Облако", Modifier.weight(1f), tint = TintViolet) {
                 showCloud = true
                 vm.cloudRefreshList()
             }
-            ActionTile(Icons.Default.FileDownload, "Экспорт", Modifier.weight(1f), tint = TintAmber) {
+            ActionTile(Icons.Rounded.FileDownload, "Экспорт", Modifier.weight(1f), tint = TintAmber) {
                 exportLauncher.launch("ryblab-radio-presets.json")
             }
-            ActionTile(Icons.Default.FileUpload, "Импорт", Modifier.weight(1f), tint = TintPink) {
+            ActionTile(Icons.Rounded.FileUpload, "Импорт", Modifier.weight(1f), tint = TintPink) {
                 importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
             }
         }
@@ -119,7 +120,7 @@ fun PresetsScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                 label = { Text("Избранное") },
                 leadingIcon = {
                     Icon(
-                        if (onlyFav) Icons.Default.Star else Icons.Default.StarBorder,
+                        if (onlyFav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                         null, Modifier.size(16.dp)
                     )
                 }
@@ -198,7 +199,7 @@ fun PresetCard(
             Text(
                 "${p.freqKhz}",
                 fontFamily = FontFamily.Monospace,
-                color = RyblabNeon,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 modifier = Modifier.width(64.dp)
@@ -223,20 +224,20 @@ fun PresetCard(
             }
             IconButton(onClick = onFav, modifier = Modifier.size(34.dp)) {
                 Icon(
-                    if (p.fav) Icons.Default.Star else Icons.Default.StarBorder,
+                    if (p.fav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                     "Избранное",
                     tint = if (p.fav) RyblabAmber else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
             }
             IconButton(onClick = onGo, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.PlayArrow, "Перейти", tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.PlayArrow, "Перейти", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.Edit, "Править", modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Edit, "Править", modifier = Modifier.size(16.dp))
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.Delete, "Удалить", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Delete, "Удалить", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -380,7 +381,7 @@ fun CloudDialog(vm: RadioViewModel, onDismiss: () -> Unit) {
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.CloudUpload, null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.CloudUpload, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Отправить на сервер")
                 }
