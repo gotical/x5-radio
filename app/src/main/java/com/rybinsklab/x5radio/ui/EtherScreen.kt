@@ -115,83 +115,92 @@ fun OnAirSection(vm: RadioViewModel) {
         else ls.sortedBy { Eibi.distanceKm(vm.lat, vm.lon, it.lat, it.lon) }.take(200)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // всё в одной прокрутке: карточки + фильтры + список станций
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         // прогноз-карточка
-        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Insights, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Анализ эфира · UTC $utcTime · МСК $mskTime",
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Text(advice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Координаты: %.4f, %.4f".format(vm.lat, vm.lon),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { vm.refreshGpsLocation() }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                        Icon(Icons.Default.GpsFixed, null, Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("GPS")
+        item {
+            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Insights, null, tint = RyblabNeon, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Анализ эфира · UTC $utcTime · МСК $mskTime",
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Text(advice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Координаты: %.4f, %.4f".format(vm.lat, vm.lon),
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { vm.refreshGpsLocation() }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            Icon(Icons.Default.GpsFixed, null, Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("GPS")
+                        }
                     }
                 }
             }
         }
 
         // умные рекомендации: что слушать прямо сейчас
-        SmartCard(vm = vm)
+        item { SmartCard(vm = vm) }
 
         // фильтры
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(
-                selected = onlyOnAir,
-                onClick = { onlyOnAir = !onlyOnAir },
-                label = { Text("В эфире") }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(
+                    selected = onlyOnAir,
+                    onClick = { onlyOnAir = !onlyOnAir },
+                    label = { Text("В эфире") }
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { vm.refreshEibi() }, enabled = !loading) {
+                    if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (eibi.isEmpty()) "Загрузить EiBi" else "Обновить")
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                langs.forEach { l ->
+                    FilterChip(selected = langFilter == l, onClick = { langFilter = l }, label = { Text(l) })
+                }
+            }
+        }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Поиск: страна/станция (напр. china, india, russia)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { vm.refreshEibi() }, enabled = !loading) {
-                if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(if (eibi.isEmpty()) "Загрузить EiBi" else "Обновить")
-            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            langs.forEach { l ->
-                FilterChip(selected = langFilter == l, onClick = { langFilter = l }, label = { Text(l) })
-            }
-        }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            label = { Text("Поиск: страна/станция (напр. china, india, russia)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
 
         if (eibi.isEmpty() && !loading) {
-            Text(
-                "Расписание EiBi не загружено. Нажмите «Загрузить EiBi».\nНужен интернет (при блокировках — VPN).",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxSize()) {
-            items(filtered) { e: Eibi.Entry ->
-                StationRow(
-                    e = e,
-                    distKm = if (e.lat != 0.0 || e.lon != 0.0)
-                        Eibi.distanceKm(vm.lat, vm.lon, e.lat, e.lon).toInt() else -1,
-                    onClick = { vm.goToKhz(e.freqKhz) },
-                    onAdd = { addSlotTarget = e },
-                    onAlarm = { alarmTarget = e }
+            item {
+                Text(
+                    "Расписание EiBi не загружено. Нажмите «Загрузить EiBi».\nНужен интернет (при блокировках — VPN).",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        items(filtered) { e: Eibi.Entry ->
+            StationRow(
+                e = e,
+                distKm = if (e.lat != 0.0 || e.lon != 0.0)
+                    Eibi.distanceKm(vm.lat, vm.lon, e.lat, e.lon).toInt() else -1,
+                onClick = { vm.goToKhz(e.freqKhz) },
+                onAdd = { addSlotTarget = e },
+                onAlarm = { alarmTarget = e }
+            )
         }
     }
 
@@ -376,7 +385,7 @@ fun ScannerSection(vm: RadioViewModel) {
         if (mode.isBlank()) mode = b.defaultMode
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -499,8 +508,10 @@ fun ScannerSection(vm: RadioViewModel) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(peaks) { p: ScanPeak ->
+        // простая Column: родитель скроллится, LazyColumn внутри вертикального
+        // скролла запрещён (infinity height)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (p in peaks) {
                 Card(
                     shape = RoundedCornerShape(10.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
