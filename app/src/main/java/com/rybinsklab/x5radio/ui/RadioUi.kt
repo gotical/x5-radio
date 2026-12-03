@@ -1,5 +1,7 @@
 package com.rybinsklab.x5radio.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rybinsklab.x5radio.FoundDevice
+import com.rybinsklab.x5radio.Haptics
 import com.rybinsklab.x5radio.LinkState
 import com.rybinsklab.x5radio.PredictiveState
 import com.rybinsklab.x5radio.Protocol
@@ -57,6 +60,7 @@ fun RadioApp(vm: RadioViewModel) {
     val connected = state == LinkState.CONNECTED || usbConnected
 
     var tab by rememberSaveable { mutableStateOf(0) }
+    var showSettings by remember { mutableStateOf(false) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -96,6 +100,13 @@ fun RadioApp(vm: RadioViewModel) {
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                IconButton(onClick = { showSettings = true }) {
+                    Icon(
+                        Icons.Default.Settings,
+                        contentDescription = "Настройки",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (connected) {
                     TextButton(onClick = { vm.disconnectAll() }) { Text("Отключить") }
                 }
@@ -145,6 +156,10 @@ fun RadioApp(vm: RadioViewModel) {
                 7 -> AiScreen(vm, Modifier.padding(pad))
             }
         }
+    }
+
+    if (showSettings) {
+        SettingsDialog(onDismiss = { showSettings = false })
     }
 }
 
@@ -284,7 +299,9 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
                 listOf(dm.band, dm.mode).filter { it.isNotBlank() }.joinToString(" · ")
                     .ifBlank { "ожидание статуса…" },
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+                // акцент в цвет режима — виден периферией зрения
+                color = if (dm.mode.isBlank()) MaterialTheme.colorScheme.primary
+                else animateColorAsState(modeColor(dm.mode), animationSpec = tween(300), label = "modeBadge").value,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.width(8.dp))
@@ -313,6 +330,13 @@ fun RadioScreen(vm: RadioViewModel, modifier: Modifier = Modifier) {
             onSwipe = { steps -> repeat(steps) { vm.tuneUp() } },
             onLongPress = { showQuick = true },
             onDoubleTap = { vm.stepUp() },
+        )
+
+        // band-лента: лог-шкала эфира, тап/драг = настроиться
+        BandRibbon(
+            freqHz = dm.freqHz,
+            mode = dm.mode,
+            onHz = { hz -> vm.goToHz(hz) },
         )
 
         // быстрые действия
@@ -475,6 +499,7 @@ fun FrequencyCard(
     }
     var dragTotal by remember { mutableFloatStateOf(0f) }
     var dragSteps by remember { mutableIntStateOf(0) }
+    val hctx = LocalContext.current
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -496,7 +521,10 @@ fun FrequencyCard(
                         detectHorizontalDragGestures(
                             onDragStart = { dragSteps = 0 },
                             onDragEnd = {
-                                if (dragSteps != 0) onSwipe(dragSteps)
+                                if (dragSteps != 0) {
+                                    onSwipe(dragSteps)
+                                    Haptics.tick(hctx)
+                                }
                                 dragSteps = 0
                             },
                             onDragCancel = { dragSteps = 0 },
@@ -521,7 +549,12 @@ fun FrequencyCard(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 52.sp,
                     fontWeight = FontWeight.Bold,
-                    color = RyblabNeon,
+                    // цвет режима: FM синий, AM неон, SSB янтарный — плавный переход
+                    color = animateColorAsState(
+                        modeColor(model.mode),
+                        animationSpec = tween(300),
+                        label = "freqColor"
+                    ).value,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -609,19 +642,21 @@ fun TuningButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val ctx = LocalContext.current
 
     LaunchedEffect(pressed) {
         if (pressed) {
             delay(500)
             while (true) {
                 onPress()
+                Haptics.tick(ctx)
                 delay(120)
             }
         }
     }
 
     Button(
-        onClick = onPress,
+        onClick = { onPress(); Haptics.tick(ctx) },
         interactionSource = interaction,
         modifier = modifier.height(56.dp),
         colors = ButtonDefaults.buttonColors(

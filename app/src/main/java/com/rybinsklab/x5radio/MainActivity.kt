@@ -67,8 +67,10 @@ class MainActivity : ComponentActivity() {
         }
 
         granted = hasPermissions()
+        val settings = AppSettings.get(applicationContext)
+        Haptics.enabled = settings.haptics
         setContent {
-            RyblabTheme {
+            RyblabTheme(settings) {
                 val launcher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestMultiplePermissions()
                 ) { res ->
@@ -77,6 +79,15 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(Unit) {
                     if (!granted) launcher.launch(neededPermissions)
+                }
+
+                // «Не гасить экран» — флаг окна по настройке
+                LaunchedEffect(settings.keepScreenOn) {
+                    if (settings.keepScreenOn) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
                 }
 
                 if (granted) {

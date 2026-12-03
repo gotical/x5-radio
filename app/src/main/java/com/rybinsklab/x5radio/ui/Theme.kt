@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.rybinsklab.x5radio.AppSettings
 
 // Фирменные цвета РыбинскLAB (rybinsklab.ru)
 val RyblabNeon = Color(0xFF00FF84)   // неоновый зелёный
@@ -14,6 +15,14 @@ val RyblabBg = Color(0xFF0F172A)     // тёмный фон
 val RyblabSurface = Color(0xFF16223C)
 val RyblabSurfaceHi = Color(0xFF1D2B4F)
 val RyblabAmber = Color(0xFFF59E0B)
+
+/** Акцентный цвет режима приёмника: FM синий, AM неон, SSB янтарный. */
+fun modeColor(mode: String?): Color = when (mode) {
+    "FM" -> RyblabBlue
+    "AM" -> RyblabNeon
+    "LSB", "USB" -> RyblabAmber
+    else -> RyblabNeon
+}
 
 private val DarkScheme = darkColorScheme(
     primary = RyblabNeon,
@@ -30,6 +39,22 @@ private val DarkScheme = darkColorScheme(
     outline = Color(0xFF31456E),
 )
 
+/** AMOLED: чистый чёрный фон, карточки чуть светлее — экономит OLED и выглядит глубже. */
+private val AmoledScheme = darkColorScheme(
+    primary = RyblabNeon,
+    onPrimary = Color(0xFF04240F),
+    secondary = RyblabBlue,
+    onSecondary = Color.White,
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFE8EEF9),
+    surface = Color(0xFF0C0F16),
+    onSurface = Color(0xFFE8EEF9),
+    surfaceVariant = Color(0xFF161B26),
+    onSurfaceVariant = Color(0xFF939FC0),
+    error = Color(0xFFFF5D5D),
+    outline = Color(0xFF28304A),
+)
+
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF00A85C),
     onPrimary = Color.White,
@@ -41,10 +66,16 @@ private val LightScheme = lightColorScheme(
     onSurface = Color(0xFF0F172A),
     surfaceVariant = Color(0xFFE4ECFB),
     onSurfaceVariant = Color(0xFF44536F),
+    error = Color(0xFFD93636),
+    outline = Color(0xFFB9C6DE),
 )
 
 @Composable
-fun RyblabTheme(content: @Composable () -> Unit) {
-    // радио — всегда тёмная тема
-    MaterialTheme(colorScheme = DarkScheme, content = content)
+fun RyblabTheme(settings: AppSettings? = null, content: @Composable () -> Unit) {
+    val scheme = when (settings?.theme ?: AppSettings.THEME_DARK) {
+        AppSettings.THEME_AMOLED -> AmoledScheme
+        AppSettings.THEME_SYSTEM -> if (isSystemInDarkTheme()) DarkScheme else LightScheme
+        else -> DarkScheme
+    }
+    MaterialTheme(colorScheme = scheme, content = content)
 }
