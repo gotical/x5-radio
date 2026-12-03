@@ -1,0 +1,23 @@
+# Android Studio / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Секреты и подпись — НЕ в репозитории
+keystore.jks
+*.jks
+*.keystore
+google-services.json
+*.p12
+
+# Прочее
+.DS_Store
+*.log
+/tmp/
+work/
